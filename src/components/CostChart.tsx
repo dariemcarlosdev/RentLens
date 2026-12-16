@@ -153,7 +153,7 @@ export function CostChart({ result, leaseMonths, palmettoTotalUsd, tier }: Props
           ctx.fillStyle = BRASS;
           ctx.fill();
           const roomLeft = bx - area.left > 130;
-          text(`Equilibrio · mes ${formatMonth(beMonth)}`, roomLeft ? bx - 10 : bx + 8, roomLeft ? by - 12 : by - 20, BRASS_INK, roomLeft ? 'right' : 'left', 700);
+          text(`Equilibrio · mes ${formatMonth(beMonth)}`, roomLeft ? bx - 10 : bx + 8, roomLeft ? by - 12 : by + 16, BRASS_INK, roomLeft ? 'right' : 'left', 700);
         }
 
         const active = chart.getActiveElements();
