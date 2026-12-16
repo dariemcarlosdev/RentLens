@@ -201,12 +201,13 @@ export function CalculatorApp({ children }: { children?: React.ReactNode }) {
     );
   };
 
-  const handleSaveNew = (name: string) =>
+  const handleSaveNew = (name: string, isReference: boolean) =>
     runBusy(async () => {
       const scenario: Scenario = {
         ...scenarioFieldsSchema.parse(state),
         id: crypto.randomUUID(),
         name,
+        isReference,
       };
       await saveScenario(scenario);
       setScenarios((list) => [...list, scenario]);
@@ -221,6 +222,7 @@ export function CalculatorApp({ children }: { children?: React.ReactNode }) {
         ...scenarioFieldsSchema.parse(state),
         id: current.id,
         name: current.name,
+        isReference: current.isReference,
       };
       await saveScenario(updated);
       setScenarios((list) =>
@@ -229,15 +231,15 @@ export function CalculatorApp({ children }: { children?: React.ReactNode }) {
     }, "No se pudo actualizar el escenario.");
   };
 
-  // Rename keeps the stored values: it must not overwrite them with unsaved edits on screen.
-  const handleRename = (id: string, name: string) => {
+  // Name/flag edits keep the stored values: they must not overwrite them with unsaved edits on screen.
+  const handleEdit = (id: string, patch: { name?: string; isReference?: boolean }) => {
     const current = scenarios.find((s) => s.id === id);
     if (!current) return;
     void runBusy(async () => {
-      const renamed: Scenario = { ...current, name };
-      await saveScenario(renamed);
-      setScenarios((list) => list.map((s) => (s.id === id ? renamed : s)));
-    }, "No se pudo renombrar el escenario.");
+      const edited: Scenario = { ...current, ...patch };
+      await saveScenario(edited);
+      setScenarios((list) => list.map((s) => (s.id === id ? edited : s)));
+    }, "No se pudo guardar el cambio del escenario.");
   };
 
   const handleDelete = (id: string) =>
@@ -306,9 +308,9 @@ export function CalculatorApp({ children }: { children?: React.ReactNode }) {
                 current ? withBaseline(previous, current) : current,
               );
             }}
-            onSaveNew={(name) => void handleSaveNew(name)}
+            onSaveNew={(name, isReference) => void handleSaveNew(name, isReference)}
             onUpdate={handleUpdate}
-            onRename={handleRename}
+            onEdit={handleEdit}
             onDelete={(id) => void handleDelete(id)}
           />
         </div>

@@ -21,6 +21,7 @@ const scenario = (over: Partial<Scenario> = {}): Scenario => ({
   sqft: null,
   beds: 1,
   baths: 1,
+  isReference: false,
   ...over,
 });
 

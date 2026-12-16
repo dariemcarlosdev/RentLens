@@ -75,6 +75,8 @@ export const stateSchema = scenarioFieldsSchema.extend(baselineShape);
 export const scenarioSchema = scenarioFieldsSchema.extend({
   id: z.string().trim().min(1).max(64),
   name: z.string().trim().min(1).max(MAX_NAME_LENGTH),
+  /** A target rent (e.g. "Ideal", "Límite") rather than a real apartment: ranked apart from properties. */
+  isReference: z.boolean().default(false),
 });
 
 export type CalculatorState = z.infer<typeof stateSchema>;
@@ -105,6 +107,7 @@ export function toCalculatorInput(state: ScenarioFields & Partial<Baseline>): Ca
   };
   delete input.id;
   delete input.name;
+  delete input.isReference;
   return input;
 }
 
@@ -126,6 +129,7 @@ export const DEFAULT_SCENARIOS: readonly Scenario[] = [
     ...SHARED_DEFAULTS,
     id: 'cortland_0321',
     name: 'Cortland #0321',
+    isReference: false,
     leaseMonths: 14,
     baseRentUsd: 1918,
     freeMonths: 1,
@@ -134,6 +138,7 @@ export const DEFAULT_SCENARIOS: readonly Scenario[] = [
     ...SHARED_DEFAULTS,
     id: 'limite_1715',
     name: 'Límite $1,715',
+    isReference: true,
     leaseMonths: 12,
     baseRentUsd: 1715,
     freeMonths: 0,
@@ -142,6 +147,7 @@ export const DEFAULT_SCENARIOS: readonly Scenario[] = [
     ...SHARED_DEFAULTS,
     id: 'ideal_1650',
     name: 'Ideal $1,650',
+    isReference: true,
     leaseMonths: 12,
     baseRentUsd: 1650,
     freeMonths: 0,

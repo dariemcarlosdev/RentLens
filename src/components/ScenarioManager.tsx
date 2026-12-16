@@ -1,10 +1,10 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import { calculate } from '@/lib/calculator';
 import { formatSignedUsd, formatUsd } from '@/lib/format';
-import { scenarioFieldsSchema, toCalculatorInput, type CalculatorState, type Scenario, type ScenarioFields } from '@/lib/schemas';
-import { getVerdict, type VerdictTier } from '@/lib/verdict';
+import { rankScenarios } from '@/lib/ranking';
+import { scenarioFieldsSchema, type CalculatorState, type Scenario, type ScenarioFields } from '@/lib/schemas';
+import type { VerdictTier } from '@/lib/verdict';
 
 interface Props {
   scenarios: Scenario[];
@@ -15,9 +15,9 @@ interface Props {
   onSelect: (scenario: Scenario) => void;
   /** Puts back the values (and active scenario) that were on screen before a switch. */
   onRestore: (state: CalculatorState, activeId: string | null) => void;
-  onSaveNew: (name: string) => void;
+  onSaveNew: (name: string, isReference: boolean) => void;
   onUpdate: () => void;
-  onRename: (id: string, name: string) => void;
+  onEdit: (id: string, patch: { name?: string; isReference?: boolean }) => void;
   onDelete: (id: string) => void;
 }
 
@@ -52,10 +52,12 @@ function Icon({ children, className = 'h-4 w-4' }: { children: React.ReactNode; 
 
 const action = 'btn h-11 px-4 text-sm font-medium';
 
-export function ScenarioManager({ scenarios, activeId, state, busy, onSelect, onRestore, onSaveNew, onUpdate, onRename, onDelete }: Props) {
+export function ScenarioManager({ scenarios, activeId, state, busy, onSelect, onRestore, onSaveNew, onUpdate, onEdit, onDelete }: Props) {
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [name, setName] = useState('');
+  const [saveAsReference, setSaveAsReference] = useState(false);
+  const [renameReference, setRenameReference] = useState(false);
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState('');
@@ -63,19 +65,19 @@ export function ScenarioManager({ scenarios, activeId, state, busy, onSelect, on
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
-  const { palmettoRenewalUsd, palmettoUtilitiesUsd } = state;
+  const { palmettoRenewalUsd, palmettoUtilitiesUsd, palmettoSqft } = state;
   const active = scenarios.find((s) => s.id === activeId) ?? null;
   const dirty = active !== null && !sameState(state, active);
 
-  const rows = useMemo(
-    () =>
-      scenarios.map((scenario) => {
-        const input = toCalculatorInput({ ...scenario, palmettoRenewalUsd, palmettoUtilitiesUsd });
-        const result = calculate(input);
-        return { scenario, tier: getVerdict(result, input).tier, net: result.netMonthlyReal };
-      }),
-    [scenarios, palmettoRenewalUsd, palmettoUtilitiesUsd],
+  // Depends only on saved scenarios + the global baseline, so rows never reshuffle while editing on-screen values.
+  const ranking = useMemo(
+    () => rankScenarios(scenarios, { palmettoRenewalUsd, palmettoUtilitiesUsd, palmettoSqft }),
+    [scenarios, palmettoRenewalUsd, palmettoUtilitiesUsd, palmettoSqft],
   );
+  const sections = [
+    { key: 'properties', label: 'Propiedades', rows: ranking.properties },
+    { key: 'references', label: 'Referencias', rows: ranking.references },
+  ].filter((section) => section.rows.length > 0);
 
   useEffect(() => {
     if (!undo) return;
@@ -101,13 +103,17 @@ export function ScenarioManager({ scenarios, activeId, state, busy, onSelect, on
   const startRename = (scenario: Scenario) => {
     setConfirmId(null);
     setRenameValue(scenario.name);
+    setRenameReference(scenario.isReference);
     setRenamingId(scenario.id);
   };
 
   const commitRename = (scenario: Scenario) => {
     const trimmed = renameValue.trim();
     setRenamingId(null);
-    if (trimmed && trimmed !== scenario.name) onRename(scenario.id, trimmed);
+    const patch: { name?: string; isReference?: boolean } = {};
+    if (trimmed && trimmed !== scenario.name) patch.name = trimmed;
+    if (renameReference !== scenario.isReference) patch.isReference = renameReference;
+    if (Object.keys(patch).length > 0) onEdit(scenario.id, patch);
   };
 
   const choose = (scenario: Scenario) => {
@@ -121,8 +127,9 @@ export function ScenarioManager({ scenarios, activeId, state, busy, onSelect, on
   const saveNew = () => {
     const trimmed = name.trim();
     if (!trimmed) return;
-    onSaveNew(trimmed);
+    onSaveNew(trimmed, saveAsReference);
     setName('');
+    setSaveAsReference(false);
     close();
   };
 
@@ -176,15 +183,22 @@ export function ScenarioManager({ scenarios, activeId, state, busy, onSelect, on
                 onKeyDown={onPanelKeyDown}
                 className="fixed inset-x-0 bottom-0 z-40 max-h-[80dvh] overflow-y-auto rounded-t-2xl border border-line-strong bg-surface pb-[env(safe-area-inset-bottom)] shadow-lg sm:absolute sm:inset-x-auto sm:bottom-auto sm:left-0 sm:top-full sm:mt-2 sm:max-h-[26rem] sm:w-[min(30rem,100%)] sm:rounded-xl sm:pb-0"
               >
-                {rows.length === 0 ? (
+                {scenarios.length === 0 ? (
                   <p className="px-4 py-5 text-sm text-muted">Sin escenarios. Guarda el actual para compararlo después.</p>
                 ) : (
-                  <ul aria-label="Escenarios guardados" className="p-1.5">
-                    {rows.map(({ scenario, tier, net }) => {
+                  <div className="p-1.5">
+                    {sections.map((section) => (
+                  <div key={section.key}>
+                    {sections.length > 1 && (
+                      <p className="px-3 pb-1 pt-2 text-xs font-medium uppercase tracking-wider text-muted">{section.label}</p>
+                    )}
+                  <ul aria-label={section.label}>
+                    {section.rows.map(({ scenario, tier, net }) => {
                       const isActive = scenario.id === activeId;
                       const confirming = confirmId === scenario.id;
+                      const isBest = ranking.best?.scenario.id === scenario.id;
                       return (
-                        <li key={scenario.id} className={`flex items-center gap-1 rounded-lg ${isActive ? 'bg-surface-2' : ''}`}>
+                        <li key={scenario.id} className={`flex items-center gap-1 rounded-lg ${renamingId === scenario.id ? 'flex-wrap' : ''} ${isActive ? 'bg-surface-2' : ''}`}>
                           {renamingId === scenario.id ? (
                             <>
                               <label htmlFor="scn-rename" className="sr-only">
@@ -221,6 +235,10 @@ export function ScenarioManager({ scenarios, activeId, state, busy, onSelect, on
                               <button type="button" onClick={() => setRenamingId(null)} className="btn h-11 shrink-0 px-3 text-sm font-medium">
                                 Cancelar
                               </button>
+                              <label className="flex min-h-11 basis-full items-center gap-2 px-3 text-sm text-muted">
+                                <input type="checkbox" checked={renameReference} onChange={(e) => setRenameReference(e.target.checked)} className="h-4 w-4" />
+                                Es referencia (meta de renta, no un apartamento real)
+                              </label>
                             </>
                           ) : confirming ? (
                             <>
@@ -259,10 +277,12 @@ export function ScenarioManager({ scenarios, activeId, state, busy, onSelect, on
                                       {scenario.beds}/{scenario.baths}
                                       {scenario.sqft ? ` · ${scenario.sqft} sqft` : ''}
                                     </span>
+                                    {isBest && <span className="shrink-0 rounded-full bg-fg px-2 py-0.5 text-xs font-medium text-white">Mejor</span>}
                                   </span>
                                   <span className="block truncate text-[13px] tabular-nums text-muted">
                                     {scenario.propType === 'condo' ? 'Condo · ' : ''}
                                     {scenario.leaseMonths}m · {formatUsd(scenario.baseRentUsd)} · {formatSignedUsd(net)}/mes
+                                    {isBest && ranking.best ? ` · ${formatSignedUsd(ranking.best.lead)} vs. siguiente` : ''}
                                     <span className="sr-only"> · {TONE_LABEL[tier]}</span>
                                   </span>
                                 </span>
@@ -305,11 +325,14 @@ export function ScenarioManager({ scenarios, activeId, state, busy, onSelect, on
                       );
                     })}
                   </ul>
+                  </div>
+                    ))}
+                  </div>
                 )}
 
                 <div className="border-t border-line p-3">
                   {saving ? (
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                       <label htmlFor="scn-name" className="sr-only">
                         Nombre del escenario
                       </label>
@@ -331,6 +354,10 @@ export function ScenarioManager({ scenarios, activeId, state, busy, onSelect, on
                       <button type="button" className={`${action} btn-primary`} disabled={busy || !name.trim()} onClick={saveNew}>
                         Guardar
                       </button>
+                      <label className="flex min-h-11 basis-full items-center gap-2 text-sm text-muted">
+                        <input type="checkbox" checked={saveAsReference} onChange={(e) => setSaveAsReference(e.target.checked)} className="h-4 w-4" />
+                        Es referencia (meta de renta, no un apartamento real)
+                      </label>
                     </div>
                   ) : (
                     <button type="button" data-first className={`${action} w-full`} disabled={busy} onClick={() => setSaving(true)}>

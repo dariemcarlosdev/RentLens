@@ -1,4 +1,4 @@
-import { doublePrecision, integer, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
+import { boolean, doublePrecision, integer, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
 
 // Shared by scenarios and the single calculator_state row. Mirrors CalculatorState in lib/schemas.ts.
 const calculatorColumns = {
@@ -22,6 +22,7 @@ const calculatorColumns = {
 export const scenarios = pgTable('scenarios', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),
+  isReference: boolean('is_reference').notNull().default(false),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   ...calculatorColumns,
 });

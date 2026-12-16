@@ -195,3 +195,24 @@ describe('Palmetto baseline in state', () => {
     expect(DEFAULT_STATE.leaseMonths).toBe(12);
   });
 });
+
+describe('isReference', () => {
+  it('defaults to false so older payloads still parse', () => {
+    expect(scenarioSchema.parse(validScenario).isReference).toBe(false);
+  });
+
+  it('accepts true and rejects non-booleans', () => {
+    expect(scenarioSchema.parse({ ...validScenario, isReference: true }).isReference).toBe(true);
+    expect(scenarioSchema.safeParse({ ...validScenario, isReference: 'yes' }).success).toBe(false);
+  });
+
+  it('is not part of the calculator state and never reaches the engine', () => {
+    expect(stateSchema.shape).not.toHaveProperty('isReference');
+    expect(toCalculatorInput({ ...scenarioSchema.parse({ ...validScenario, isReference: true }) })).not.toHaveProperty('isReference');
+  });
+
+  it('flags the Ideal and Límite defaults as references, not Cortland', () => {
+    const flags = Object.fromEntries(DEFAULT_SCENARIOS.map((s) => [s.id, s.isReference]));
+    expect(flags).toEqual({ cortland_0321: false, limite_1715: true, ideal_1650: true });
+  });
+});
