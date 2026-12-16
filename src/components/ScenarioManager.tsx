@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { calculate } from '@/lib/calculator';
 import { formatSignedUsd, formatUsd } from '@/lib/format';
-import { stateSchema, toCalculatorInput, type CalculatorState, type Scenario } from '@/lib/schemas';
+import { scenarioFieldsSchema, toCalculatorInput, type CalculatorState, type Scenario, type ScenarioFields } from '@/lib/schemas';
 import { getVerdict, type VerdictTier } from '@/lib/verdict';
 
 interface Props {
@@ -26,7 +26,8 @@ interface UndoEntry {
   activeId: string | null;
 }
 
-const STATE_KEYS = Object.keys(stateSchema.shape) as (keyof CalculatorState)[];
+// Palmetto baseline is global, so it is excluded when comparing against a saved scenario.
+const STATE_KEYS = Object.keys(scenarioFieldsSchema.shape) as (keyof ScenarioFields)[];
 const UNDO_MS = 5000;
 
 const TONE_DOT: Record<VerdictTier, string> = { yes: 'bg-yes', marginal: 'bg-marginal', no: 'bg-no' };
@@ -36,7 +37,7 @@ const TONE_LABEL: Record<VerdictTier, string> = {
   no: 'No compensa',
 };
 
-function sameState(a: CalculatorState, b: CalculatorState): boolean {
+function sameState(a: ScenarioFields, b: ScenarioFields): boolean {
   return STATE_KEYS.every((key) => a[key] === b[key]);
 }
 
@@ -59,17 +60,18 @@ export function ScenarioManager({ scenarios, activeId, state, busy, onSelect, on
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
+  const { palmettoRenewalUsd, palmettoUtilitiesUsd } = state;
   const active = scenarios.find((s) => s.id === activeId) ?? null;
   const dirty = active !== null && !sameState(state, active);
 
   const rows = useMemo(
     () =>
       scenarios.map((scenario) => {
-        const input = toCalculatorInput(scenario);
+        const input = toCalculatorInput({ ...scenario, palmettoRenewalUsd, palmettoUtilitiesUsd });
         const result = calculate(input);
         return { scenario, tier: getVerdict(result, input).tier, net: result.netMonthlyReal };
       }),
-    [scenarios],
+    [scenarios, palmettoRenewalUsd, palmettoUtilitiesUsd],
   );
 
   useEffect(() => {

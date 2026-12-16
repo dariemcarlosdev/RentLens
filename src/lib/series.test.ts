@@ -19,4 +19,9 @@ describe('buildCostSeries', () => {
     expect(s.move[0]).toBe(1099);
     expect(s.move[14]).toBe(Math.round(1099.4 + 1940.6 * 14));
   });
+
+  it('stay uses a custom Palmetto total when given', () => {
+    const s = buildCostSeries({ sunkCost: 0, newAllIn: 2000 }, 12, 2200);
+    expect(s.stay[3]).toBe(6600);
+  });
 });

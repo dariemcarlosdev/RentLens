@@ -14,11 +14,12 @@ ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip,
 interface Props {
   result: CalculatorResult;
   leaseMonths: number;
+  palmettoTotalUsd: number;
   tier: VerdictTier;
 }
 
-export function CostChart({ result, leaseMonths, tier }: Props) {
-  const series = useMemo(() => buildCostSeries(result, leaseMonths), [result, leaseMonths]);
+export function CostChart({ result, leaseMonths, palmettoTotalUsd, tier }: Props) {
+  const series = useMemo(() => buildCostSeries(result, leaseMonths, palmettoTotalUsd), [result, leaseMonths, palmettoTotalUsd]);
   const moveColor = TONE_COLOR[tier];
 
   const data = {

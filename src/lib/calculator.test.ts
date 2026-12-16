@@ -3,9 +3,12 @@ import {
   ALLOWED_TERMS,
   DEFAULT_INPUT,
   PALMETTO_REFUND,
+  PALMETTO_RENEWAL,
+  PALMETTO_UTILITIES,
   PALMETTO_TOTAL,
   calculate,
   getOverlapDays,
+  getPalmettoTotal,
   type CalculatorInput,
 } from './calculator';
 
@@ -20,6 +23,7 @@ const build = (overrides: Partial<CalculatorInput> = {}): CalculatorInput => ({
   moveInFeesUsd: 0,
   physicalMoveUsd: 0,
   moveInDate: '2027-03-01',
+  palmettoTotalUsd: PALMETTO_TOTAL,
   ...overrides,
 });
 
@@ -190,5 +194,23 @@ describe('net savings, break-even & verdict', () => {
     expect(r.beMonth).toBe(Infinity);
     expect(r.netMonthlyReal).toBeLessThan(0);
     expect(r.compensates).toBe(false);
+  });
+});
+
+describe('editable Palmetto baseline', () => {
+  it('renewal + utilities add up to the $2,097/mes baseline', () => {
+    expect(PALMETTO_UTILITIES).toBe(160);
+    expect(getPalmettoTotal(PALMETTO_RENEWAL, PALMETTO_UTILITIES)).toBe(PALMETTO_TOTAL);
+    expect(getPalmettoTotal(1936.61, 160)).toBe(2096.61);
+  });
+
+  it('defaults the input baseline to PALMETTO_TOTAL', () => {
+    expect(DEFAULT_INPUT.palmettoTotalUsd).toBe(PALMETTO_TOTAL);
+  });
+
+  it('uses the custom baseline for monthlyDiff', () => {
+    const base = calculate(build({ baseRentUsd: 1800 }));
+    const custom = calculate(build({ baseRentUsd: 1800, palmettoTotalUsd: PALMETTO_TOTAL + 100 }));
+    expect(custom.monthlyDiff - base.monthlyDiff).toBeCloseTo(100, 6);
   });
 });

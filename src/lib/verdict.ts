@@ -1,4 +1,4 @@
-import { PALMETTO_TOTAL, type CalculatorInput, type CalculatorResult } from './calculator';
+import { type CalculatorInput, type CalculatorResult } from './calculator';
 import { formatMonth, formatUsd } from './format';
 
 export type VerdictTier = 'yes' | 'marginal' | 'no';
@@ -11,13 +11,13 @@ export interface Verdict {
 }
 
 export function getVerdict(result: CalculatorResult, input: CalculatorInput): Verdict {
-  const { leaseMonths, propType } = input;
+  const { leaseMonths, propType, palmettoTotalUsd } = input;
   const { sunkCost, netTerm, netMonthlyReal, beMonth, overlapDays, compensates } = result;
   const sunkDesc =
     (propType === 'condo' ? 'mudanza + Application y Move-in Fees' : 'mudanza + Application Fees (Non-Refundable)') +
     (overlapDays > 0 ? ` + ${overlapDays}d doble renta feb` : '');
   const sunk = formatUsd(sunkCost);
-  const palmetto = formatUsd(PALMETTO_TOTAL);
+  const palmetto = formatUsd(palmettoTotalUsd);
 
   if (compensates) {
     return {

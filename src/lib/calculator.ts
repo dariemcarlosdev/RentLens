@@ -1,6 +1,9 @@
 // Pure financial engine. No React, DOM, or DB imports.
 
-export const PALMETTO_TOTAL = 2096.61;
+// Palmetto Place all-in baseline = renewal rent + utilities (both editable in settings).
+export const PALMETTO_UTILITIES = 160;
+export const PALMETTO_RENEWAL = 1936.61;
+export const PALMETTO_TOTAL = 2096.61; // PALMETTO_RENEWAL + PALMETTO_UTILITIES
 export const PALMETTO_REFUND = 1700;
 export const ALLOWED_TERMS = [12, 13, 14, 16] as const;
 
@@ -12,6 +15,8 @@ const MS_PER_DAY = 86_400_000;
 export type PropType = 'complex' | 'condo';
 
 export interface CalculatorInput {
+  /** Palmetto Place all-in monthly cost (renewal + utilities). */
+  palmettoTotalUsd: number;
   propType: PropType;
   leaseMonths: number;
   baseRentUsd: number;
@@ -45,6 +50,7 @@ export interface CalculatorResult {
 }
 
 export const DEFAULT_INPUT: CalculatorInput = {
+  palmettoTotalUsd: PALMETTO_TOTAL,
   propType: 'complex',
   leaseMonths: 12,
   baseRentUsd: 0,
@@ -73,6 +79,11 @@ function parseIsoDateUtc(date: string): number {
   return ms;
 }
 
+/** All-in Palmetto monthly cost, rounded to cents to avoid float drift (1936.61 + 160). */
+export function getPalmettoTotal(renewalUsd: number, utilitiesUsd: number): number {
+  return Math.round((renewalUsd + utilitiesUsd) * 100) / 100;
+}
+
 /** Calendar days between moveInDate and 2027-03-01, clamped to 0..28. */
 export function getOverlapDays(moveInDate: string): number {
   const days = Math.round((parseIsoDateUtc(VACATE_DATE) - parseIsoDateUtc(moveInDate)) / MS_PER_DAY);
@@ -81,6 +92,7 @@ export function getOverlapDays(moveInDate: string): number {
 
 export function calculate(input: CalculatorInput): CalculatorResult {
   const {
+    palmettoTotalUsd,
     propType,
     leaseMonths,
     baseRentUsd,
@@ -110,7 +122,7 @@ export function calculate(input: CalculatorInput): CalculatorResult {
   const totalCashNeeded = moveInUpfront + sunkCost;
   const netCashAfterRefund = totalCashNeeded - PALMETTO_REFUND;
 
-  const monthlyDiff = PALMETTO_TOTAL - newAllIn;
+  const monthlyDiff = palmettoTotalUsd - newAllIn;
   const netTerm = monthlyDiff * leaseMonths - sunkCost;
   const netMonthlyReal = netTerm / leaseMonths;
   const beMonth = monthlyDiff > 0 ? sunkCost / monthlyDiff : Infinity;

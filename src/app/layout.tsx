@@ -1,13 +1,22 @@
 import type { Metadata, Viewport } from "next";
-import { Funnel_Display, Host_Grotesk } from "next/font/google";
+import { Funnel_Display, Host_Grotesk, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 
 const body = Host_Grotesk({ variable: "--ff-body", subsets: ["latin"] });
-const display = Funnel_Display({ variable: "--ff-display", subsets: ["latin"] });
+const brand = Space_Grotesk({
+  variable: "--ff-brand",
+  subsets: ["latin"],
+  weight: ["600", "700"],
+});
+const display = Funnel_Display({
+  variable: "--ff-display",
+  subsets: ["latin"],
+});
 
 export const metadata: Metadata = {
   title: "RentLens · Simulador de mudanza",
-  description: "¿Renovar en Palmetto Place o mudarte? Compara el costo real en dólares.",
+  description:
+    "¿Renovar en Palmetto Place o mudarte? Compara el costo real en dólares.",
   manifest: "/manifest.json",
   appleWebApp: { capable: true, title: "RentLens", statusBarStyle: "default" },
 };
@@ -21,7 +30,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="es" suppressHydrationWarning className={`${body.variable} ${display.variable} h-full antialiased`}>
+    <html
+      lang="es"
+      suppressHydrationWarning
+      className={`${body.variable} ${display.variable} ${brand.variable} h-full antialiased`}
+    >
       <body className="min-h-dvh">{children}</body>
     </html>
   );

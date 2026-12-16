@@ -1,6 +1,13 @@
 // Zod payload schemas + scenario defaults. No React/DB imports (shared by API routes and client).
 import { z } from 'zod';
-import { ALLOWED_TERMS, getOverlapDays, type CalculatorInput } from './calculator';
+import {
+  ALLOWED_TERMS,
+  getOverlapDays,
+  getPalmettoTotal,
+  PALMETTO_RENEWAL,
+  PALMETTO_UTILITIES,
+  type CalculatorInput,
+} from './calculator';
 
 const MOVE_IN_MIN = '2027-02-01';
 const MOVE_IN_MAX = '2027-03-01';
@@ -30,7 +37,8 @@ const moveInDate = z
     { message: `moveInDate debe ser una fecha válida entre ${MOVE_IN_MIN} y ${MOVE_IN_MAX}` },
   );
 
-export const stateSchema = z.object({
+/** Fields that define one what-if scenario (saved per scenario). */
+export const scenarioFieldsSchema = z.object({
   propType: z.enum(['complex', 'condo']),
   leaseMonths,
   moveInDate,
@@ -43,18 +51,34 @@ export const stateSchema = z.object({
   physicalMoveUsd: money,
 });
 
-export const scenarioSchema = stateSchema.extend({
+/** Palmetto Place baseline: a real-world fact shared by every scenario, so it lives only in the current state. */
+const baselineShape = {
+  palmettoRenewalUsd: money.default(PALMETTO_RENEWAL),
+  palmettoUtilitiesUsd: money.default(PALMETTO_UTILITIES),
+};
+export const stateSchema = scenarioFieldsSchema.extend(baselineShape);
+
+export const scenarioSchema = scenarioFieldsSchema.extend({
   id: z.string().trim().min(1).max(64),
   name: z.string().trim().min(1).max(MAX_NAME_LENGTH),
 });
 
 export type CalculatorState = z.infer<typeof stateSchema>;
+export type ScenarioFields = z.infer<typeof scenarioFieldsSchema>;
 export type Scenario = z.infer<typeof scenarioSchema>;
+export type Baseline = Pick<CalculatorState, 'palmettoRenewalUsd' | 'palmettoUtilitiesUsd'>;
 
-/** API/DB use `freeMonths` (legacy backup format); the engine calls it `rawFreeMonths`. */
-export function toCalculatorInput(state: CalculatorState): CalculatorInput {
-  const { freeMonths, ...rest } = state;
-  const input: CalculatorInput & Partial<Scenario> = { ...rest, rawFreeMonths: freeMonths };
+/**
+ * API/DB use `freeMonths` (legacy backup format); the engine calls it `rawFreeMonths`.
+ * Palmetto baseline fields are optional: a plain scenario falls back to the defaults.
+ */
+export function toCalculatorInput(state: ScenarioFields & Partial<Baseline>): CalculatorInput {
+  const { freeMonths, palmettoRenewalUsd = PALMETTO_RENEWAL, palmettoUtilitiesUsd = PALMETTO_UTILITIES, ...rest } = state;
+  const input: CalculatorInput & Partial<Scenario> = {
+    ...rest,
+    rawFreeMonths: freeMonths,
+    palmettoTotalUsd: getPalmettoTotal(palmettoRenewalUsd, palmettoUtilitiesUsd),
+  };
   delete input.id;
   delete input.name;
   return input;
@@ -96,3 +120,8 @@ export const DEFAULT_SCENARIOS: readonly Scenario[] = [
     freeMonths: 0,
   },
 ];
+
+/** First-run state when Neon has none: the 12-month "Límite" scenario with the default Palmetto baseline. */
+export const DEFAULT_STATE: CalculatorState = stateSchema.parse(
+  DEFAULT_SCENARIOS.find((scenario) => scenario.id === 'limite_1715'),
+);

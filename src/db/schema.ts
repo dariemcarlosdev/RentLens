@@ -24,6 +24,9 @@ export const scenarios = pgTable('scenarios', {
 
 export const calculatorState = pgTable('calculator_state', {
   id: text('id').primaryKey(), // always STATE_ROW_ID
+  // Palmetto Place baseline (editable in settings); defaults mirror PALMETTO_RENEWAL / PALMETTO_UTILITIES.
+  palmettoRenewalUsd: doublePrecision('palmetto_renewal_usd').notNull().default(1936.61),
+  palmettoUtilitiesUsd: doublePrecision('palmetto_utilities_usd').notNull().default(160),
   ...calculatorColumns,
 });
 

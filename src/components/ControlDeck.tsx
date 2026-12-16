@@ -25,7 +25,7 @@ const clamp = (value: number, max: number) => Math.min(max, Math.max(0, value));
 
 const labelClass = 'text-[13px] font-medium text-fg';
 
-function Stepper({ label, hint, value, max, step, onChange }: { label: string; hint?: string; value: number; max: number; step: number; onChange: (v: number) => void }) {
+export function Stepper({ label, hint, value, max, step, onChange }: { label: string; hint?: string; value: number; max: number; step: number; onChange: (v: number) => void }) {
   const id = useId();
   const set = (next: number) => onChange(clamp(Math.round(next * 100) / 100, max));
   const stepBtn = 'grid h-11 w-11 shrink-0 place-items-center text-lg leading-none text-muted transition-colors hover:text-fg disabled:opacity-40 disabled:hover:text-muted';

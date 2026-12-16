@@ -10,11 +10,12 @@ export interface CostSeries {
 export function buildCostSeries(
   { sunkCost, newAllIn }: Pick<CalculatorResult, 'sunkCost' | 'newAllIn'>,
   leaseMonths: number,
+  palmettoTotalUsd: number = PALMETTO_TOTAL,
 ): CostSeries {
   const labels = Array.from({ length: leaseMonths + 1 }, (_, month) => month);
   return {
     labels,
-    stay: labels.map((m) => Math.round(PALMETTO_TOTAL * m)),
+    stay: labels.map((m) => Math.round(palmettoTotalUsd * m)),
     move: labels.map((m) => Math.round(sunkCost + newAllIn * m)),
   };
 }
