@@ -35,6 +35,23 @@ describe('isAuthorized', () => {
   });
 });
 
+describe('isAuthorized with username', () => {
+  it('requires the matching username when one is configured', () => {
+    expect(isAuthorized(basic('dariem', 's3cret'), 's3cret', 'dariem')).toBe(true);
+    expect(isAuthorized(basic('other', 's3cret'), 's3cret', 'dariem')).toBe(false);
+    expect(isAuthorized(basic('', 's3cret'), 's3cret', 'dariem')).toBe(false);
+  });
+
+  it('still rejects a wrong password with the right username', () => {
+    expect(isAuthorized(basic('dariem', 'nope'), 's3cret', 'dariem')).toBe(false);
+  });
+
+  it('ignores the username when none is configured', () => {
+    expect(isAuthorized(basic('anyone', 's3cret'), 's3cret', undefined)).toBe(true);
+    expect(isAuthorized(basic('anyone', 's3cret'), 's3cret', '')).toBe(true);
+  });
+});
+
 describe('isSameOriginRequest', () => {
   it('lets safe methods through', () => {
     expect(isSameOriginRequest('GET', 'https://evil.example', 'app.example')).toBe(true);

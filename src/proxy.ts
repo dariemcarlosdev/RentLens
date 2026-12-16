@@ -6,6 +6,7 @@ import { isAuthorized, isSameOriginRequest } from '@/lib/auth';
  * password once (HTTP Basic) and resends it on every same-site request, so the secret never
  * ships in client JavaScript.
  *
+ * APP_USERNAME (optional): when set, the Basic username must match; when unset it is ignored.
  * APP_PASSWORD unset: open in development, closed (503) in production.
  */
 export function proxy(request: NextRequest) {
@@ -22,7 +23,7 @@ export function proxy(request: NextRequest) {
     return new NextResponse('Origen no permitido.', { status: 403 });
   }
 
-  if (!isAuthorized(request.headers.get('authorization'), password)) {
+  if (!isAuthorized(request.headers.get('authorization'), password, process.env.APP_USERNAME)) {
     return new NextResponse('Autenticación requerida.', {
       status: 401,
       headers: { 'WWW-Authenticate': 'Basic realm="RentLens", charset="UTF-8"' },

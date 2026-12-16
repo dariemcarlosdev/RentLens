@@ -13,8 +13,11 @@ export function safeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
-/** Accepts `Authorization: Basic base64(user:password)`; the username is ignored, only the password counts. */
-export function isAuthorized(authorization: string | null, password: string): boolean {
+/**
+ * Accepts `Authorization: Basic base64(user:password)`. The username is only checked when
+ * `username` is configured; otherwise it is ignored and only the password counts.
+ */
+export function isAuthorized(authorization: string | null, password: string, username?: string): boolean {
   if (!authorization || !password) return false;
   const [scheme, encoded] = authorization.split(' ');
   if (scheme?.toLowerCase() !== 'basic' || !encoded) return false;
@@ -26,7 +29,10 @@ export function isAuthorized(authorization: string | null, password: string): bo
   }
   const separator = decoded.indexOf(':');
   if (separator === -1) return false;
-  return safeEqual(decoded.slice(separator + 1), password);
+  // Evaluate both comparisons so timing does not reveal which one failed.
+  const passwordOk = safeEqual(decoded.slice(separator + 1), password);
+  const usernameOk = !username || safeEqual(decoded.slice(0, separator), username);
+  return passwordOk && usernameOk;
 }
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
