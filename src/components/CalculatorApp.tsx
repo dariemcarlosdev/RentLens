@@ -314,13 +314,23 @@ export function CalculatorApp({ children }: { children?: React.ReactNode }) {
         </div>
 
         <div className="flex flex-col gap-8 lg:col-start-2 lg:row-start-3 [&>section+section]:rule [&>section+section]:pt-6">
-          <p className="flex min-w-0 items-center gap-2 text-sm text-muted">
-            <span className="shrink-0">Escenario</span>
-            <strong className="min-w-0 truncate font-semibold text-fg">{activeScenario ? activeScenario.name : "Borrador sin guardar"}</strong>
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-xs font-medium uppercase tracking-wider text-muted">Escenario activo</p>
+              <h2
+                className={`mt-1 font-display text-xl font-semibold leading-snug tracking-tight [overflow-wrap:anywhere] sm:text-2xl ${activeScenario ? "text-fg" : "text-muted"}`}
+              >
+                {activeScenario ? activeScenario.name : "Borrador sin guardar"}
+              </h2>
+              <p className="mt-1 text-sm tabular-nums text-muted">
+                {state.beds} cama{state.beds === 1 ? "" : "s"} · {state.baths} baño{state.baths === 1 ? "" : "s"}
+                {state.sqft ? ` · ${state.sqft} sqft` : ""}
+              </p>
+            </div>
             {activeScenario && !sameState(state, activeScenario) && (
-              <span className="shrink-0 rounded-full bg-marginal-wash px-2 py-0.5 text-xs font-medium text-marginal">Modificado</span>
+              <span className="mt-0.5 shrink-0 rounded-full bg-marginal-wash px-2.5 py-1 text-xs font-medium text-marginal">Modificado</span>
             )}
-          </p>
+          </div>
           <VerdictHero result={result} input={input} />
           <CostChart
             result={result}
