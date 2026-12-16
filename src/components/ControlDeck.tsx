@@ -1,6 +1,6 @@
 'use client';
 
-import { useId } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { ALLOWED_TERMS, getOverlapDays } from '@/lib/calculator';
 import type { CalculatorState } from '@/lib/schemas';
 
@@ -27,7 +27,16 @@ const labelClass = 'text-[13px] font-medium text-fg';
 
 export function Stepper({ label, hint, value, max, step, onChange }: { label: string; hint?: string; value: number; max: number; step: number; onChange: (v: number) => void }) {
   const id = useId();
-  const set = (next: number) => onChange(clamp(Math.round(next * 100) / 100, max));
+  // Rapid taps can fire before React re-renders, so steps build on the last value emitted, not the stale prop.
+  const latest = useRef(value);
+  useEffect(() => {
+    latest.current = value;
+  }, [value]);
+  const set = (next: number) => {
+    const clamped = clamp(Math.round(next * 100) / 100, max);
+    latest.current = clamped;
+    onChange(clamped);
+  };
   const stepBtn = 'grid h-11 w-11 shrink-0 place-items-center text-lg leading-none text-muted transition-colors hover:text-fg disabled:opacity-40 disabled:hover:text-muted';
   return (
     <div>
@@ -38,7 +47,7 @@ export function Stepper({ label, hint, value, max, step, onChange }: { label: st
         {hint && <span className="text-xs text-muted">{hint}</span>}
       </div>
       <div className="field mt-1.5 flex items-center">
-        <button type="button" className={stepBtn} aria-label={`Disminuir ${label}`} disabled={value <= 0} onClick={() => set(value - step)}>
+        <button type="button" className={stepBtn} aria-label={`Disminuir ${label}`} disabled={value <= 0} onClick={() => set(latest.current - step)}>
           <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
             <path d="M2 6h8" />
           </svg>
@@ -54,7 +63,7 @@ export function Stepper({ label, hint, value, max, step, onChange }: { label: st
           onChange={(e) => set(e.target.valueAsNumber || 0)}
           className="h-11 min-w-0 flex-1 bg-transparent text-center text-base font-medium text-fg outline-none"
         />
-        <button type="button" className={stepBtn} aria-label={`Aumentar ${label}`} disabled={value >= max} onClick={() => set(value + step)}>
+        <button type="button" className={stepBtn} aria-label={`Aumentar ${label}`} disabled={value >= max} onClick={() => set(latest.current + step)}>
           <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
             <path d="M2 6h8M6 2v8" />
           </svg>
