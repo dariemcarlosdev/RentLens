@@ -4,10 +4,11 @@ import { getVerdict, type VerdictTier } from '@/lib/verdict';
 
 // Full class strings so Tailwind can see them at build time.
 const SURFACE: Record<VerdictTier, string> = {
-  yes: 'border-yes/25 bg-yes-wash',
-  marginal: 'border-marginal/25 bg-marginal-wash',
-  no: 'border-no/25 bg-no-wash',
+  yes: 'border-line-strong bg-surface',
+  marginal: 'border-line-strong bg-surface',
+  no: 'border-line-strong bg-surface',
 };
+const TONE_WASH: Record<VerdictTier, string> = { yes: 'bg-yes-wash', marginal: 'bg-marginal-wash', no: 'bg-no-wash' };
 const TONE_TEXT: Record<VerdictTier, string> = { yes: 'text-yes', marginal: 'text-marginal', no: 'text-no' };
 const TONE_DOT: Record<VerdictTier, string> = { yes: 'bg-yes', marginal: 'bg-marginal', no: 'bg-no' };
 
@@ -68,7 +69,7 @@ export function VerdictHero({ result, input }: { result: CalculatorResult; input
 
   return (
     <section aria-labelledby="verdict-title" className={`rounded-2xl border p-5 sm:p-6 ${SURFACE[verdict.tier]}`}>
-      <p className={`inline-flex items-center gap-2 rounded-full bg-surface px-2.5 py-1 text-[13px] font-medium ${TONE_TEXT[verdict.tier]}`}>
+      <p className={`inline-flex items-center gap-2 rounded-full ${TONE_WASH[verdict.tier]} px-2.5 py-1 text-[13px] font-medium ${TONE_TEXT[verdict.tier]}`}>
         <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${TONE_DOT[verdict.tier]}`} />
         {verdict.badge}
       </p>
@@ -77,7 +78,7 @@ export function VerdictHero({ result, input }: { result: CalculatorResult; input
         {verdict.title}
       </h2>
 
-      <div className="mt-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-t border-fg/10 pt-5">
+      <div className="mt-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-t border-brass pt-5">
         <div>
           <p className="text-sm text-muted">Ganancia neta real vs. renovar</p>
           <p className={`mt-1 font-display font-semibold tabular-nums leading-none tracking-tight ${TONE_TEXT[verdict.tier]}`}>

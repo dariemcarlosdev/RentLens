@@ -9,7 +9,7 @@ export default function Home() {
       <CalculatorApp>
         <aside
           aria-labelledby="about-rentlens"
-          className="mb-8 rounded-md border border-note/30 border-l-4 border-l-note bg-note-wash px-4 py-3"
+          className="mb-8 rounded-md border border-line-strong border-t-2 border-t-brass bg-surface px-4 py-3"
         >
           <p
             id="about-rentlens"

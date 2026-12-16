@@ -10,7 +10,7 @@
   --color-fg: #0e1217;
   --color-muted: #566070;
   --color-accent: #0e1217;
-  --color-focus: #2457ff;
+  --color-focus: #1f4de0;
   --color-yes: #0b7a4b;
   --color-yes-wash: #e3f3ea;
   --color-marginal: #96590a;
@@ -22,7 +22,8 @@
   --font-brand: var(--ff-brand);
   --color-note: #1f4de0;
   --color-note-wash: #eef2ff;
-  --color-brand-end: #0891b2;
+  --color-brass: #b08a4e;
+  --color-brass-ink: #8a6a2f;
 }
 
 :root {
