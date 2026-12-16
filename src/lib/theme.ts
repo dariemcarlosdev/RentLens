@@ -9,3 +9,6 @@ export const TONE_COLOR: Record<VerdictTier, string> = {
 export const MUTED = '#566070';
 export const GRID = '#e6e8ec';
 export const INK = '#0e1217';
+export const LINE_STRONG = '#c5cad3';
+export const BRASS = '#b08a4e';
+export const BRASS_INK = '#8a6a2f';

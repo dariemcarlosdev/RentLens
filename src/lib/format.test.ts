@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { formatMonth, formatSignedUsd, formatUsd } from './format';
+import { formatCompactUsd, formatMonth, formatSignedUsd, formatUsd } from './format';
 
 describe('format', () => {
   it('formats USD with no decimals', () => {
@@ -17,5 +17,13 @@ describe('format', () => {
   it('formats break-even month, Infinity as dash', () => {
     expect(formatMonth(7.14)).toBe('7.1');
     expect(formatMonth(Infinity)).toBe('—');
+  });
+
+  it('formats compact axis money', () => {
+    expect(formatCompactUsd(0)).toBe('$0');
+    expect(formatCompactUsd(749)).toBe('$749');
+    expect(formatCompactUsd(2000)).toBe('$2k');
+    expect(formatCompactUsd(1500)).toBe('$1.5k');
+    expect(formatCompactUsd(-1000)).toBe('-$1k');
   });
 });

@@ -4,6 +4,8 @@ export interface CostSeries {
   labels: number[];
   stay: number[];
   move: number[];
+  /** stay - move: negative until break-even, then positive. */
+  savings: number[];
 }
 
 /** Cumulative cost by month: renewing at Palmetto vs paying sunk cost up front then the new all-in. */
@@ -13,9 +15,7 @@ export function buildCostSeries(
   palmettoTotalUsd: number = PALMETTO_TOTAL,
 ): CostSeries {
   const labels = Array.from({ length: leaseMonths + 1 }, (_, month) => month);
-  return {
-    labels,
-    stay: labels.map((m) => Math.round(palmettoTotalUsd * m)),
-    move: labels.map((m) => Math.round(sunkCost + newAllIn * m)),
-  };
+  const stay = labels.map((m) => Math.round(palmettoTotalUsd * m));
+  const move = labels.map((m) => Math.round(sunkCost + newAllIn * m));
+  return { labels, stay, move, savings: stay.map((value, i) => value - move[i]) };
 }

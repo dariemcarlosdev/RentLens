@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { calculate, PALMETTO_REFUND } from "@/lib/calculator";
 import {
@@ -121,14 +122,17 @@ export function CalculatorApp({ children }: { children?: React.ReactNode }) {
 
   const header = (
     <header className="mb-8 flex items-center justify-between gap-4 border-b border-line pb-4">
-      <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-4">
+      <div className="flex min-w-0 items-center gap-3">
+        <Image src="/icon.svg" alt="" width={40} height={40} unoptimized priority className="size-10 shrink-0" />
+        <div className="flex min-w-0 flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-4">
         <h1 className="font-brand text-2xl font-bold tracking-tighter">
           Rent
-          <span className="bg-gradient-to-r from-focus to-brand-end bg-clip-text text-transparent">
+          <span className="text-focus">
             Lens
           </span>
         </h1>
         <p className="text-sm text-muted">Simulador de mudanza</p>
+        </div>
       </div>
       <button
         type="button"
@@ -280,6 +284,12 @@ export function CalculatorApp({ children }: { children?: React.ReactNode }) {
 
         <div className="flex flex-col gap-8 lg:col-start-2 lg:row-start-3 [&>section+section]:rule [&>section+section]:pt-6">
           <VerdictHero result={result} input={input} />
+          <CostChart
+            result={result}
+            leaseMonths={input.leaseMonths}
+            palmettoTotalUsd={input.palmettoTotalUsd}
+            tier={verdict.tier}
+          />
           <dl className="rounded-lg border border-line bg-surface text-sm">
             {kpis.map((kpi) => (
               <div
@@ -304,12 +314,6 @@ export function CalculatorApp({ children }: { children?: React.ReactNode }) {
             ))}
           </div>
           <ReceiptPanel result={result} input={input} />
-          <CostChart
-            result={result}
-            leaseMonths={input.leaseMonths}
-            palmettoTotalUsd={input.palmettoTotalUsd}
-            tier={verdict.tier}
-          />
         </div>
 
         <div className="lg:sticky lg:top-6 lg:col-start-1 lg:row-start-3">
