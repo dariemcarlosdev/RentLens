@@ -12,6 +12,10 @@ const calculatorColumns = {
   adminFeeUsd: doublePrecision('admin_fee_usd').notNull(),
   moveInFeesUsd: doublePrecision('move_in_fees_usd').notNull(),
   physicalMoveUsd: doublePrecision('physical_move_usd').notNull(),
+  // Informational unit details (nullable sqft: existing rows have no size).
+  sqft: integer('sqft'),
+  beds: integer('beds').notNull().default(1),
+  baths: doublePrecision('baths').notNull().default(1),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 };
 
@@ -27,6 +31,7 @@ export const calculatorState = pgTable('calculator_state', {
   // Palmetto Place baseline (editable in settings); defaults mirror PALMETTO_RENEWAL / PALMETTO_UTILITIES.
   palmettoRenewalUsd: doublePrecision('palmetto_renewal_usd').notNull().default(1936.61),
   palmettoUtilitiesUsd: doublePrecision('palmetto_utilities_usd').notNull().default(160),
+  palmettoSqft: integer('palmetto_sqft').notNull().default(700),
   ...calculatorColumns,
 });
 

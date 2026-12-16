@@ -17,6 +17,7 @@ interface Props {
   onRestore: (state: CalculatorState, activeId: string | null) => void;
   onSaveNew: (name: string) => void;
   onUpdate: () => void;
+  onRename: (id: string, name: string) => void;
   onDelete: (id: string) => void;
 }
 
@@ -37,7 +38,7 @@ const TONE_LABEL: Record<VerdictTier, string> = {
   no: 'No compensa',
 };
 
-function sameState(a: ScenarioFields, b: ScenarioFields): boolean {
+export function sameState(a: ScenarioFields, b: ScenarioFields): boolean {
   return STATE_KEYS.every((key) => a[key] === b[key]);
 }
 
@@ -51,11 +52,13 @@ function Icon({ children, className = 'h-4 w-4' }: { children: React.ReactNode; 
 
 const action = 'btn h-11 px-4 text-sm font-medium';
 
-export function ScenarioManager({ scenarios, activeId, state, busy, onSelect, onRestore, onSaveNew, onUpdate, onDelete }: Props) {
+export function ScenarioManager({ scenarios, activeId, state, busy, onSelect, onRestore, onSaveNew, onUpdate, onRename, onDelete }: Props) {
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [name, setName] = useState('');
   const [confirmId, setConfirmId] = useState<string | null>(null);
+  const [renamingId, setRenamingId] = useState<string | null>(null);
+  const [renameValue, setRenameValue] = useState('');
   const [undo, setUndo] = useState<UndoEntry | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -91,7 +94,20 @@ export function ScenarioManager({ scenarios, activeId, state, busy, onSelect, on
     setOpen(false);
     setSaving(false);
     setConfirmId(null);
+    setRenamingId(null);
     if (returnFocus) triggerRef.current?.focus();
+  };
+
+  const startRename = (scenario: Scenario) => {
+    setConfirmId(null);
+    setRenameValue(scenario.name);
+    setRenamingId(scenario.id);
+  };
+
+  const commitRename = (scenario: Scenario) => {
+    const trimmed = renameValue.trim();
+    setRenamingId(null);
+    if (trimmed && trimmed !== scenario.name) onRename(scenario.id, trimmed);
   };
 
   const choose = (scenario: Scenario) => {
@@ -169,7 +185,44 @@ export function ScenarioManager({ scenarios, activeId, state, busy, onSelect, on
                       const confirming = confirmId === scenario.id;
                       return (
                         <li key={scenario.id} className={`flex items-center gap-1 rounded-lg ${isActive ? 'bg-surface-2' : ''}`}>
-                          {confirming ? (
+                          {renamingId === scenario.id ? (
+                            <>
+                              <label htmlFor="scn-rename" className="sr-only">
+                                Nuevo nombre de {scenario.name}
+                              </label>
+                              <input
+                                id="scn-rename"
+                                autoFocus
+                                value={renameValue}
+                                maxLength={40}
+                                onChange={(e) => setRenameValue(e.target.value)}
+                                onFocus={(e) => e.currentTarget.select()}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') {
+                                    e.preventDefault();
+                                    commitRename(scenario);
+                                  } else if (e.key === 'Escape') {
+                                    e.stopPropagation();
+                                    setRenamingId(null);
+                                  } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                                    e.stopPropagation();
+                                  }
+                                }}
+                                className="field ml-1 h-11 min-w-0 flex-1 px-3 text-fg outline-none"
+                              />
+                              <button
+                                type="button"
+                                disabled={busy || !renameValue.trim()}
+                                onClick={() => commitRename(scenario)}
+                                className="btn btn-primary h-11 shrink-0 px-3 text-sm font-medium"
+                              >
+                                Guardar
+                              </button>
+                              <button type="button" onClick={() => setRenamingId(null)} className="btn h-11 shrink-0 px-3 text-sm font-medium">
+                                Cancelar
+                              </button>
+                            </>
+                          ) : confirming ? (
                             <>
                               <p className="min-w-0 flex-1 truncate px-3 text-sm">¿Eliminar «{scenario.name}»?</p>
                               <button
@@ -200,7 +253,13 @@ export function ScenarioManager({ scenarios, activeId, state, busy, onSelect, on
                               >
                                 <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${TONE_DOT[tier]}`} />
                                 <span className="min-w-0 flex-1">
-                                  <span className="block truncate text-sm font-medium text-fg">{scenario.name}</span>
+                                  <span className="flex items-baseline gap-2">
+                                    <span className="min-w-0 truncate text-sm font-medium text-fg">{scenario.name}</span>
+                                    <span className="shrink-0 text-xs tabular-nums text-muted">
+                                      {scenario.beds}/{scenario.baths}
+                                      {scenario.sqft ? ` · ${scenario.sqft} sqft` : ''}
+                                    </span>
+                                  </span>
                                   <span className="block truncate text-[13px] tabular-nums text-muted">
                                     {scenario.propType === 'condo' ? 'Condo · ' : ''}
                                     {scenario.leaseMonths}m · {formatUsd(scenario.baseRentUsd)} · {formatSignedUsd(net)}/mes
@@ -216,9 +275,24 @@ export function ScenarioManager({ scenarios, activeId, state, busy, onSelect, on
                               <button
                                 type="button"
                                 data-row
+                                aria-label={`Renombrar ${scenario.name}`}
+                                disabled={busy}
+                                onClick={() => startRename(scenario)}
+                                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-surface-2 hover:text-fg disabled:opacity-40"
+                              >
+                                <Icon>
+                                  <path d="M10.5 3.5l2 2M3 13l.5-2.5 7-7 2 2-7 7L3 13z" />
+                                </Icon>
+                              </button>
+                              <button
+                                type="button"
+                                data-row
                                 aria-label={`Eliminar ${scenario.name}`}
                                 disabled={busy}
-                                onClick={() => setConfirmId(scenario.id)}
+                                onClick={() => {
+                                  setRenamingId(null);
+                                  setConfirmId(scenario.id);
+                                }}
                                 className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-surface-2 hover:text-no disabled:opacity-40"
                               >
                                 <Icon>

@@ -25,7 +25,7 @@ import { buildScenarioOverlays } from "@/lib/overlays";
 import { CostChart } from "./CostChart";
 import { PalmettoSettings } from "./PalmettoSettings";
 import { ReceiptPanel } from "./ReceiptPanel";
-import { ScenarioManager } from "./ScenarioManager";
+import { ScenarioManager, sameState } from "./ScenarioManager";
 import { VerdictHero } from "./VerdictHero";
 
 const SAVE_DEBOUNCE_MS = 300;
@@ -39,6 +39,7 @@ function withBaseline(
     ...fields,
     palmettoRenewalUsd: current.palmettoRenewalUsd,
     palmettoUtilitiesUsd: current.palmettoUtilitiesUsd,
+    palmettoSqft: current.palmettoSqft,
   };
 }
 
@@ -103,16 +104,17 @@ export function CalculatorApp({ children }: { children?: React.ReactNode }) {
   const result = useMemo(() => (input ? calculate(input) : null), [input]);
   const renewalUsd = state?.palmettoRenewalUsd;
   const utilitiesUsd = state?.palmettoUtilitiesUsd;
+  const palmettoSqft = state?.palmettoSqft;
   const overlays = useMemo(
     () =>
-      renewalUsd === undefined || utilitiesUsd === undefined
+      renewalUsd === undefined || utilitiesUsd === undefined || palmettoSqft === undefined
         ? []
         : buildScenarioOverlays(
             scenarios,
-            { palmettoRenewalUsd: renewalUsd, palmettoUtilitiesUsd: utilitiesUsd },
+            { palmettoRenewalUsd: renewalUsd, palmettoUtilitiesUsd: utilitiesUsd, palmettoSqft },
             activeId,
           ),
-    [scenarios, renewalUsd, utilitiesUsd, activeId],
+    [scenarios, renewalUsd, utilitiesUsd, palmettoSqft, activeId],
   );
 
   const patch = useCallback((change: Partial<CalculatorState>) => {
@@ -188,6 +190,8 @@ export function CalculatorApp({ children }: { children?: React.ReactNode }) {
 
   const verdict = getVerdict(result, input);
 
+  const activeScenario = scenarios.find((s) => s.id === activeId) ?? null;
+
   const handleSelect = (scenario: Scenario) => {
     setActiveId(scenario.id);
     setState((current) =>
@@ -225,6 +229,17 @@ export function CalculatorApp({ children }: { children?: React.ReactNode }) {
     }, "No se pudo actualizar el escenario.");
   };
 
+  // Rename keeps the stored values: it must not overwrite them with unsaved edits on screen.
+  const handleRename = (id: string, name: string) => {
+    const current = scenarios.find((s) => s.id === id);
+    if (!current) return;
+    void runBusy(async () => {
+      const renamed: Scenario = { ...current, name };
+      await saveScenario(renamed);
+      setScenarios((list) => list.map((s) => (s.id === id ? renamed : s)));
+    }, "No se pudo renombrar el escenario.");
+  };
+
   const handleDelete = (id: string) =>
     runBusy(async () => {
       await deleteScenario(id);
@@ -256,6 +271,7 @@ export function CalculatorApp({ children }: { children?: React.ReactNode }) {
         baseline={{
           palmettoRenewalUsd: state.palmettoRenewalUsd,
           palmettoUtilitiesUsd: state.palmettoUtilitiesUsd,
+          palmettoSqft: state.palmettoSqft,
         }}
         onChange={patch}
         onClose={() => setSettingsOpen(false)}
@@ -292,11 +308,19 @@ export function CalculatorApp({ children }: { children?: React.ReactNode }) {
             }}
             onSaveNew={(name) => void handleSaveNew(name)}
             onUpdate={handleUpdate}
+            onRename={handleRename}
             onDelete={(id) => void handleDelete(id)}
           />
         </div>
 
         <div className="flex flex-col gap-8 lg:col-start-2 lg:row-start-3 [&>section+section]:rule [&>section+section]:pt-6">
+          <p className="flex min-w-0 items-center gap-2 text-sm text-muted">
+            <span className="shrink-0">Escenario</span>
+            <strong className="min-w-0 truncate font-semibold text-fg">{activeScenario ? activeScenario.name : "Borrador sin guardar"}</strong>
+            {activeScenario && !sameState(state, activeScenario) && (
+              <span className="shrink-0 rounded-full bg-marginal-wash px-2 py-0.5 text-xs font-medium text-marginal">Modificado</span>
+            )}
+          </p>
           <VerdictHero result={result} input={input} />
           <CostChart
             result={result}

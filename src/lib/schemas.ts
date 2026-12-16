@@ -5,6 +5,7 @@ import {
   getOverlapDays,
   getPalmettoTotal,
   PALMETTO_RENEWAL,
+  PALMETTO_SQFT,
   PALMETTO_UTILITIES,
   type CalculatorInput,
 } from './calculator';
@@ -14,8 +15,11 @@ const MOVE_IN_MAX = '2027-03-01';
 const MAX_MONEY_USD = 100_000;
 const MAX_FREE_MONTHS = 24;
 const MAX_NAME_LENGTH = 40;
+const MAX_SQFT = 5000;
+const MAX_ROOMS = 6;
 
 const money = z.number().finite().min(0).max(MAX_MONEY_USD);
+const sqft = z.number().int().min(1).max(MAX_SQFT);
 
 const leaseMonths = z
   .number()
@@ -49,12 +53,22 @@ export const scenarioFieldsSchema = z.object({
   adminFeeUsd: money,
   moveInFeesUsd: money,
   physicalMoveUsd: money,
+  // Informational only: never reach the engine (see toCalculatorInput).
+  sqft: sqft.nullable().default(null),
+  beds: z.number().int().min(0).max(MAX_ROOMS).default(1),
+  baths: z
+    .number()
+    .min(0.5)
+    .max(MAX_ROOMS)
+    .refine((n) => Number.isInteger(n * 2), { message: 'baths va en pasos de 0.5' })
+    .default(1),
 });
 
 /** Palmetto Place baseline: a real-world fact shared by every scenario, so it lives only in the current state. */
 const baselineShape = {
   palmettoRenewalUsd: money.default(PALMETTO_RENEWAL),
   palmettoUtilitiesUsd: money.default(PALMETTO_UTILITIES),
+  palmettoSqft: sqft.default(PALMETTO_SQFT),
 };
 export const stateSchema = scenarioFieldsSchema.extend(baselineShape);
 
@@ -66,14 +80,24 @@ export const scenarioSchema = scenarioFieldsSchema.extend({
 export type CalculatorState = z.infer<typeof stateSchema>;
 export type ScenarioFields = z.infer<typeof scenarioFieldsSchema>;
 export type Scenario = z.infer<typeof scenarioSchema>;
-export type Baseline = Pick<CalculatorState, 'palmettoRenewalUsd' | 'palmettoUtilitiesUsd'>;
+export type Baseline = Pick<CalculatorState, 'palmettoRenewalUsd' | 'palmettoUtilitiesUsd' | 'palmettoSqft'>;
 
 /**
  * API/DB use `freeMonths` (legacy backup format); the engine calls it `rawFreeMonths`.
  * Palmetto baseline fields are optional: a plain scenario falls back to the defaults.
  */
 export function toCalculatorInput(state: ScenarioFields & Partial<Baseline>): CalculatorInput {
-  const { freeMonths, palmettoRenewalUsd = PALMETTO_RENEWAL, palmettoUtilitiesUsd = PALMETTO_UTILITIES, ...rest } = state;
+  const {
+    freeMonths,
+    palmettoRenewalUsd = PALMETTO_RENEWAL,
+    palmettoUtilitiesUsd = PALMETTO_UTILITIES,
+    sqft: _sqft,
+    beds: _beds,
+    baths: _baths,
+    palmettoSqft: _palmettoSqft,
+    ...rest
+  } = state;
+  void [_sqft, _beds, _baths, _palmettoSqft]; // informational: keep out of the engine input
   const input: CalculatorInput & Partial<Scenario> = {
     ...rest,
     rawFreeMonths: freeMonths,
@@ -92,6 +116,9 @@ const SHARED_DEFAULTS = {
   adminFeeUsd: 250,
   moveInFeesUsd: 373,
   physicalMoveUsd: 400,
+  sqft: null,
+  beds: 1,
+  baths: 1,
 } as const;
 
 export const DEFAULT_SCENARIOS: readonly Scenario[] = [

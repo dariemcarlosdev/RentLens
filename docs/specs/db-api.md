@@ -20,9 +20,10 @@ As the renter, I want my scenarios and last inputs saved server-side, so that an
 ## Mock data shape
 ```ts
 { id, name, propType, leaseMonths, moveInDate, baseRentUsd, freeMonths,
-  addMonthlyFeesUsd, appFeeUsd, adminFeeUsd, moveInFeesUsd, physicalMoveUsd }
+  addMonthlyFeesUsd, appFeeUsd, adminFeeUsd, moveInFeesUsd, physicalMoveUsd,
+  sqft /* int|null */, beds /* int, default 1 */, baths /* 0.5 steps, default 1 */ }
 ```
-State = same shape minus `id`/`name`. API/DB field is `freeMonths` (legacy backup compat); mapped to engine `rawFreeMonths`.
+State = same shape minus `id`/`name`, plus baseline `palmettoRenewalUsd`, `palmettoUtilitiesUsd`, `palmettoSqft` (default 700). `sqft`/`beds`/`baths`/`palmettoSqft` are informational: stripped by `toCalculatorInput`; payloads without them still parse (defaults). API/DB field is `freeMonths` (legacy backup compat); mapped to engine `rawFreeMonths`.
 ## UI surfaces
 None (routes only). Consumers later: ControlDeck, ScenarioManager.
 ## Open questions

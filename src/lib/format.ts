@@ -16,3 +16,9 @@ export function formatCompactUsd(value: number): string {
   if (abs < 1000) return `${sign}$${abs}`;
   return `${sign}$${parseFloat((abs / 1000).toFixed(1))}k`;
 }
+
+/** Rent per square foot: $2.74/sqft. null when the size is unknown. */
+export function formatRentPerSqft(rentUsd: number, sqft: number | null): string | null {
+  if (!sqft || sqft <= 0) return null;
+  return `$${(rentUsd / sqft).toFixed(2)}/sqft`;
+}

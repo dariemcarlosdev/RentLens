@@ -68,6 +68,15 @@ export function PalmettoSettings({ open, baseline, onChange, onClose }: Props) {
             value={palmettoUtilitiesUsd}
             onChange={(v) => onChange({ palmettoUtilitiesUsd: v })}
           />
+          <Stepper
+            label="Tamaño"
+            hint="sqft"
+            min={1}
+            max={5000}
+            step={10}
+            value={baseline.palmettoSqft}
+            onChange={(v) => onChange({ palmettoSqft: Math.round(v) })}
+          />
         </div>
 
         <div className="mt-5 flex items-baseline justify-between gap-4 rounded-lg bg-surface-2 px-4 py-3">

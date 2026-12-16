@@ -3,7 +3,7 @@ import { buildScenarioOverlays } from './overlays';
 import { calculate, PALMETTO_RENEWAL, PALMETTO_UTILITIES, PALMETTO_TOTAL } from './calculator';
 import { toCalculatorInput, type Scenario } from './schemas';
 
-const baseline = { palmettoRenewalUsd: PALMETTO_RENEWAL, palmettoUtilitiesUsd: PALMETTO_UTILITIES };
+const baseline = { palmettoRenewalUsd: PALMETTO_RENEWAL, palmettoUtilitiesUsd: PALMETTO_UTILITIES, palmettoSqft: 700 };
 
 const scenario = (over: Partial<Scenario> = {}): Scenario => ({
   id: 'a',
@@ -18,6 +18,9 @@ const scenario = (over: Partial<Scenario> = {}): Scenario => ({
   adminFeeUsd: 250,
   moveInFeesUsd: 373,
   physicalMoveUsd: 400,
+  sqft: null,
+  beds: 1,
+  baths: 1,
   ...over,
 });
 
@@ -34,7 +37,7 @@ describe('buildScenarioOverlays', () => {
   });
 
   it('uses the current Palmetto baseline, not the default', () => {
-    const custom = { palmettoRenewalUsd: 2000, palmettoUtilitiesUsd: 200 };
+    const custom = { palmettoRenewalUsd: 2000, palmettoUtilitiesUsd: 200, palmettoSqft: 700 };
     const [overlay] = buildScenarioOverlays([scenario()], custom, null);
     const result = calculate(toCalculatorInput({ ...scenario(), ...custom }));
     expect(overlay.savings[12]).toBe(Math.round(2200 * 12) - Math.round(result.sunkCost + result.newAllIn * 12));

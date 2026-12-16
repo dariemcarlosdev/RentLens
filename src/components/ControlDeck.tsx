@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef } from 'react';
 import { ALLOWED_TERMS, getOverlapDays } from '@/lib/calculator';
+import { formatRentPerSqft } from '@/lib/format';
 import type { CalculatorState } from '@/lib/schemas';
 
 type NumericKey = 'baseRentUsd' | 'freeMonths' | 'addMonthlyFeesUsd' | 'moveInFeesUsd' | 'appFeeUsd' | 'adminFeeUsd' | 'physicalMoveUsd';
@@ -21,11 +22,11 @@ const FIELDS: { key: NumericKey; label: string; max: number; step: number; hint?
   { key: 'physicalMoveUsd', label: 'Mudanza física', max: 5000, step: 25 },
 ];
 
-const clamp = (value: number, max: number) => Math.min(max, Math.max(0, value));
+const clamp = (value: number, max: number, min = 0) => Math.min(max, Math.max(min, value));
 
 const labelClass = 'text-[13px] font-medium text-fg';
 
-export function Stepper({ label, hint, value, max, step, onChange }: { label: string; hint?: string; value: number; max: number; step: number; onChange: (v: number) => void }) {
+export function Stepper({ label, hint, value, max, step, min = 0, onChange }: { label: string; hint?: string; value: number; max: number; step: number; min?: number; onChange: (v: number) => void }) {
   const id = useId();
   // Rapid taps can fire before React re-renders, so steps build on the last value emitted, not the stale prop.
   const latest = useRef(value);
@@ -33,7 +34,7 @@ export function Stepper({ label, hint, value, max, step, onChange }: { label: st
     latest.current = value;
   }, [value]);
   const set = (next: number) => {
-    const clamped = clamp(Math.round(next * 100) / 100, max);
+    const clamped = clamp(Math.round(next * 100) / 100, max, min);
     latest.current = clamped;
     onChange(clamped);
   };
@@ -47,7 +48,7 @@ export function Stepper({ label, hint, value, max, step, onChange }: { label: st
         {hint && <span className="text-xs text-muted">{hint}</span>}
       </div>
       <div className="field mt-1.5 flex items-center">
-        <button type="button" className={stepBtn} aria-label={`Disminuir ${label}`} disabled={value <= 0} onClick={() => set(latest.current - step)}>
+        <button type="button" className={stepBtn} aria-label={`Disminuir ${label}`} disabled={value <= min} onClick={() => set(latest.current - step)}>
           <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
             <path d="M2 6h8" />
           </svg>
@@ -56,11 +57,11 @@ export function Stepper({ label, hint, value, max, step, onChange }: { label: st
           id={id}
           type="number"
           inputMode="decimal"
-          min={0}
+          min={min}
           max={max}
           step={step}
           value={Number.isFinite(value) ? value : 0}
-          onChange={(e) => set(e.target.valueAsNumber || 0)}
+          onChange={(e) => set(e.target.valueAsNumber || min)}
           className="h-11 min-w-0 flex-1 bg-transparent text-center text-base font-medium text-fg outline-none"
         />
         <button type="button" className={stepBtn} aria-label={`Aumentar ${label}`} disabled={value >= max} onClick={() => set(latest.current + step)}>
@@ -101,7 +102,10 @@ const PROP_INFO = {
 export function ControlDeck({ state, onChange }: Props) {
   const dateId = useId();
   const typeId = useId();
+  const sqftId = useId();
   const overlap = getOverlapDays(state.moveInDate);
+  const perSqft = formatRentPerSqft(state.baseRentUsd, state.sqft);
+  const palmettoPerSqft = formatRentPerSqft(state.palmettoRenewalUsd, state.palmettoSqft);
   const seg = (active: boolean) =>
     `h-9 flex-1 rounded-md px-2 text-sm font-medium transition-colors ${active ? 'bg-accent text-white' : 'text-muted hover:text-fg'}`;
   const group = 'mt-1.5 flex gap-0.5 rounded-lg bg-surface-2 p-1';
@@ -183,6 +187,40 @@ export function ControlDeck({ state, onChange }: Props) {
           />
           <p className="mt-1 text-xs text-muted">Febrero ya está pagado en Palmetto: cada día de traslape es renta doble.</p>
         </div>
+
+        <fieldset>
+          <legend className={labelClass}>Unidad</legend>
+          <div className="mt-1.5">
+            <div className="flex items-baseline justify-between">
+              <label htmlFor={sqftId} className="text-xs text-muted">
+                Tamaño
+              </label>
+              <span className="text-xs text-muted">sqft</span>
+            </div>
+            <input
+              id={sqftId}
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={5000}
+              step={10}
+              placeholder="Sin dato"
+              value={state.sqft ?? ''}
+              onChange={(e) => {
+                const raw = e.target.valueAsNumber;
+                onChange({ sqft: Number.isFinite(raw) ? clamp(Math.round(raw), 5000, 1) : null });
+              }}
+              className="field mt-1 h-11 w-full px-3 text-fg outline-none"
+            />
+            <p className="mt-1 text-xs text-muted">
+              {perSqft ?? '—'} · Palmetto {palmettoPerSqft ?? '—'} ({state.palmettoSqft} sqft)
+            </p>
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-3">
+            <Stepper label="Camas" max={6} step={1} value={state.beds} onChange={(v) => onChange({ beds: Math.round(v) })} />
+            <Stepper label="Baños" min={0.5} max={6} step={0.5} value={state.baths} onChange={(v) => onChange({ baths: v })} />
+          </div>
+        </fieldset>
 
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
           {FIELDS.map((f) => (

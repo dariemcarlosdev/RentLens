@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { formatCompactUsd, formatMonth, formatSignedUsd, formatUsd } from './format';
+import { formatCompactUsd, formatRentPerSqft, formatMonth, formatSignedUsd, formatUsd } from './format';
 
 describe('format', () => {
   it('formats USD with no decimals', () => {
@@ -25,5 +25,16 @@ describe('format', () => {
     expect(formatCompactUsd(2000)).toBe('$2k');
     expect(formatCompactUsd(1500)).toBe('$1.5k');
     expect(formatCompactUsd(-1000)).toBe('-$1k');
+  });
+});
+
+describe('formatRentPerSqft', () => {
+  it('shows dollars per sqft with cents', () => {
+    expect(formatRentPerSqft(1918, 700)).toBe('$2.74/sqft');
+  });
+
+  it('is null without a usable sqft', () => {
+    expect(formatRentPerSqft(1918, null)).toBeNull();
+    expect(formatRentPerSqft(1918, 0)).toBeNull();
   });
 });

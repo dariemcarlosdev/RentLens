@@ -5,6 +5,8 @@ export const PALMETTO_UTILITIES = 160;
 export const PALMETTO_RENEWAL = 1936.61;
 export const PALMETTO_TOTAL = 2096.61; // PALMETTO_RENEWAL + PALMETTO_UTILITIES
 export const PALMETTO_REFUND = 1700;
+/** Palmetto Place unit size (informational, never enters the engine). */
+export const PALMETTO_SQFT = 700;
 export const ALLOWED_TERMS = [12, 13, 14, 16] as const;
 
 const VACATE_DATE = '2027-03-01';
