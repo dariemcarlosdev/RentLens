@@ -21,6 +21,7 @@ import {
 } from "@/lib/schemas";
 import { getVerdict } from "@/lib/verdict";
 import { ControlDeck } from "./ControlDeck";
+import { buildScenarioOverlays } from "@/lib/overlays";
 import { CostChart } from "./CostChart";
 import { PalmettoSettings } from "./PalmettoSettings";
 import { ReceiptPanel } from "./ReceiptPanel";
@@ -100,6 +101,19 @@ export function CalculatorApp({ children }: { children?: React.ReactNode }) {
     [state],
   );
   const result = useMemo(() => (input ? calculate(input) : null), [input]);
+  const renewalUsd = state?.palmettoRenewalUsd;
+  const utilitiesUsd = state?.palmettoUtilitiesUsd;
+  const overlays = useMemo(
+    () =>
+      renewalUsd === undefined || utilitiesUsd === undefined
+        ? []
+        : buildScenarioOverlays(
+            scenarios,
+            { palmettoRenewalUsd: renewalUsd, palmettoUtilitiesUsd: utilitiesUsd },
+            activeId,
+          ),
+    [scenarios, renewalUsd, utilitiesUsd, activeId],
+  );
 
   const patch = useCallback((change: Partial<CalculatorState>) => {
     setState((current) => (current ? { ...current, ...change } : current));
@@ -289,6 +303,7 @@ export function CalculatorApp({ children }: { children?: React.ReactNode }) {
             leaseMonths={input.leaseMonths}
             palmettoTotalUsd={input.palmettoTotalUsd}
             tier={verdict.tier}
+            overlays={overlays}
           />
           <dl className="rounded-lg border border-line bg-surface text-sm">
             {kpis.map((kpi) => (

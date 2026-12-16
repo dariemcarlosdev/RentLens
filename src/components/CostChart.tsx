@@ -13,9 +13,11 @@ import { useMemo, useState } from 'react';
 import { Line } from 'react-chartjs-2';
 import type { CalculatorResult } from '@/lib/calculator';
 import { formatCompactUsd, formatMonth, formatSignedUsd, formatUsd } from '@/lib/format';
+import type { ScenarioOverlay } from '@/lib/overlays';
 import { buildCostSeries } from '@/lib/series';
-import { BRASS, BRASS_INK, GRID, INK, LINE_STRONG, MUTED, TONE_COLOR } from '@/lib/theme';
+import { BRASS, BRASS_INK, GRID, INK, LINE_STRONG, MUTED, OVERLAY_STYLES, TONE_COLOR } from '@/lib/theme';
 import type { VerdictTier } from '@/lib/verdict';
+import { ScenarioPicker } from './ScenarioPicker';
 
 // Canvas has no <Legend>/<Tooltip>: the readout above the chart and direct labels replace them.
 ChartJS.register(LinearScale, PointElement, LineElement, Filler);
@@ -30,16 +32,42 @@ const MODES: { id: Mode; label: string }[] = [
 const YES = TONE_COLOR.yes;
 const NO = TONE_COLOR.no;
 
+const MIN_LABEL_GAP_PX = 16;
+
 interface Props {
   result: CalculatorResult;
   leaseMonths: number;
   palmettoTotalUsd: number;
   tier: VerdictTier;
+  /** Other saved scenarios the user may draw over the savings line. */
+  overlays?: ScenarioOverlay[];
 }
 
-export function CostChart({ result, leaseMonths, palmettoTotalUsd, tier }: Props) {
+export function CostChart({ result, leaseMonths, palmettoTotalUsd, tier, overlays = [] }: Props) {
   const [mode, setMode] = useState<Mode>('savings');
   const [hoverMonth, setHoverMonth] = useState<number | null>(null);
+  // Every visit starts with nothing selected; comparing is opt-in. Survives the mode toggle (state stays mounted).
+  const [picks, setPicks] = useState<Record<string, number>>({});
+
+  const shown = useMemo(
+    () =>
+      mode === 'savings'
+        ? overlays
+            .filter((overlay) => overlay.id in picks)
+            .map((overlay) => ({ ...overlay, style: OVERLAY_STYLES[picks[overlay.id]] }))
+        : [],
+    [mode, overlays, picks],
+  );
+  const xMax = Math.max(leaseMonths, ...shown.map((overlay) => overlay.leaseMonths));
+  const toggleOverlay = (id: string) =>
+    setPicks((current) => {
+      if (id in current) {
+        return Object.fromEntries(Object.entries(current).filter(([key]) => key !== id));
+      }
+      const used = new Set(overlays.filter((overlay) => overlay.id in current).map((overlay) => current[overlay.id]));
+      const slot = OVERLAY_STYLES.findIndex((_, index) => !used.has(index));
+      return slot === -1 ? current : { ...current, [id]: slot };
+    });
 
   const series = useMemo(
     () => buildCostSeries(result, leaseMonths, palmettoTotalUsd),
@@ -58,12 +86,24 @@ export function CostChart({ result, leaseMonths, palmettoTotalUsd, tier }: Props
               label: 'Ahorro acumulado',
               data: point(series.savings),
               borderColor: INK,
-              borderWidth: 2.5,
+              borderWidth: 3,
               pointRadius: 0,
               pointHoverRadius: 0,
               tension: 0,
-              fill: { target: 'origin', above: `${YES}26`, below: `${NO}26` },
+              // Fill only reads cleanly for one line; with comparisons it muddies the crossings.
+              fill: shown.length === 0 ? { target: 'origin', above: `${YES}26`, below: `${NO}26` } : false,
             },
+            ...shown.map((overlay) => ({
+              label: overlay.name,
+              data: point(overlay.savings),
+              borderColor: overlay.style.color,
+              borderDash: overlay.style.dash,
+              borderWidth: 1.75,
+              pointRadius: 0,
+              pointHoverRadius: 0,
+              tension: 0,
+              fill: false,
+            })),
           ]
         : [
             { label: 'Renovar', data: point(series.stay), borderColor: MUTED, borderDash: [6, 4], borderWidth: 2, pointRadius: 0, pointHoverRadius: 0, tension: 0 },
@@ -85,7 +125,7 @@ export function CostChart({ result, leaseMonths, palmettoTotalUsd, tier }: Props
         x: {
           type: 'linear',
           min: 0,
-          max: leaseMonths,
+          max: xMax,
           grid: { display: false },
           border: { color: GRID },
           ticks: { color: MUTED, stepSize: 2, callback: (v) => `M${v}` },
@@ -95,8 +135,8 @@ export function CostChart({ result, leaseMonths, palmettoTotalUsd, tier }: Props
           ...(mode === 'cost' ? { min: 0 } : {}),
           border: { display: false },
           grid: {
-            color: (ctx) => (mode === 'savings' && ctx.tick.value === 0 ? INK : GRID),
-            lineWidth: (ctx) => (mode === 'savings' && ctx.tick.value === 0 ? 1.5 : 1),
+            color: (ctx) => (mode === 'savings' && ctx.tick.value === 0 ? MUTED : GRID),
+            lineWidth: 1,
           },
           ticks: { color: MUTED, maxTicksLimit: 6, callback: (v) => formatCompactUsd(Number(v)) },
         },
@@ -114,6 +154,11 @@ export function CostChart({ result, leaseMonths, palmettoTotalUsd, tier }: Props
           ctx.fillStyle = color;
           ctx.textAlign = align;
           ctx.textBaseline = 'middle';
+          // Halo keeps labels legible where they cross a line.
+          ctx.lineJoin = 'round';
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = '#f6f7f9';
+          ctx.strokeText(value, px, py);
           ctx.fillText(value, px, py);
         };
 
@@ -131,26 +176,29 @@ export function CostChart({ result, leaseMonths, palmettoTotalUsd, tier }: Props
         ctx.setLineDash([]);
         text('Mitad del plazo', half, area.top + 6, MUTED, 'center', 500);
 
+        // The zero line is the reference: above it moving wins, below it renewing wins.
+        if (mode === 'savings') text('Renovar = $0', x.getPixelForValue(0) + 8, y.getPixelForValue(0) - 10, MUTED, 'left', 500);
+
         const last = series.labels.length - 1;
+        const endX = x.getPixelForValue(leaseMonths) + 8;
+        const ends: { px: number; py: number; text: string; color: string; weight: number }[] = [];
         if (mode === 'savings') {
-          const endY = y.getPixelForValue(series.savings[last]);
-          text(formatSignedUsd(series.savings[last]), x.getPixelForValue(leaseMonths) + 8, endY, series.savings[last] >= 0 ? YES : NO, 'left', 700);
+          ends.push({ px: endX, py: y.getPixelForValue(series.savings[last]), text: formatSignedUsd(series.savings[last]), color: shown.length > 0 ? INK : series.savings[last] >= 0 ? YES : NO, weight: 700 });
+          for (const overlay of shown) {
+            const value = overlay.savings[overlay.leaseMonths];
+            ends.push({ px: x.getPixelForValue(overlay.leaseMonths) + 8, py: y.getPixelForValue(value), text: formatSignedUsd(value), color: overlay.style.color, weight: 600 });
+          }
           text(formatSignedUsd(series.savings[0]), x.getPixelForValue(0) + 8, y.getPixelForValue(series.savings[0]) + 16, NO, 'left', 700);
         } else {
-          // End values are close on this scale: keep the labels at least 16px apart.
-          const labels = [
-            { name: 'Renovar', py: y.getPixelForValue(series.stay[last]), color: MUTED, weight: 600 },
-            { name: 'Mudarse', py: y.getPixelForValue(series.move[last]), color: moveColor, weight: 700 },
-          ].sort((a, b) => a.py - b.py);
-          const overlap = 16 - (labels[1].py - labels[0].py);
-          if (overlap > 0) {
-            labels[0].py -= overlap / 2;
-            labels[1].py += overlap / 2;
-          }
-          for (const label of labels) {
-            text(label.name, x.getPixelForValue(leaseMonths) + 8, label.py, label.color, 'left', label.weight);
-          }
+          ends.push({ px: endX, py: y.getPixelForValue(series.stay[last]), text: 'Renovar', color: MUTED, weight: 600 });
+          ends.push({ px: endX, py: y.getPixelForValue(series.move[last]), text: 'Mudarse', color: moveColor, weight: 700 });
         }
+        // End values often sit within a few pixels of each other: keep direct labels readable.
+        ends.sort((a, b) => a.py - b.py);
+        for (let i = 1; i < ends.length; i++) {
+          ends[i].py = Math.max(ends[i].py, ends[i - 1].py + MIN_LABEL_GAP_PX);
+        }
+        for (const end of ends) text(end.text, end.px, end.py, end.color, 'left', end.weight);
 
         if (hasBreakEven) {
           const bx = x.getPixelForValue(beMonth);
@@ -163,8 +211,8 @@ export function CostChart({ result, leaseMonths, palmettoTotalUsd, tier }: Props
           ctx.arc(bx, by, 4.5, 0, Math.PI * 2);
           ctx.fillStyle = BRASS;
           ctx.fill();
-          const roomLeft = bx - area.left > 130;
-          text(`Equilibrio · mes ${formatMonth(beMonth)}`, roomLeft ? bx - 10 : bx + 8, roomLeft ? by - 12 : by + 16, BRASS_INK, roomLeft ? 'right' : 'left', 700);
+          // Lines climb to the right, so the quadrant below-right of the dot is always empty.
+          text(`Equilibrio · mes ${formatMonth(beMonth)}`, bx + 8, by + 16, BRASS_INK, 'left', 700);
         }
 
         const active = chart.getActiveElements();
@@ -182,7 +230,7 @@ export function CostChart({ result, leaseMonths, palmettoTotalUsd, tier }: Props
             ctx.fillStyle = '#ffffff';
             ctx.fill();
             ctx.lineWidth = 2;
-            ctx.strokeStyle = INK;
+            ctx.strokeStyle = String(chart.data.datasets[item.datasetIndex].borderColor ?? INK);
             ctx.stroke();
           }
         }
@@ -191,7 +239,7 @@ export function CostChart({ result, leaseMonths, palmettoTotalUsd, tier }: Props
     };
 
     return { data: { datasets }, options, plugin };
-  }, [mode, series, leaseMonths, beMonth, hasBreakEven, palmettoTotalUsd, moveColor]);
+  }, [mode, series, shown, xMax, leaseMonths, beMonth, hasBreakEven, palmettoTotalUsd, moveColor]);
 
   const month = Math.min(hoverMonth ?? leaseMonths, leaseMonths);
   const saved = series.savings[month];
@@ -204,7 +252,7 @@ export function CostChart({ result, leaseMonths, palmettoTotalUsd, tier }: Props
 
   const summary = `Ahorro acumulado a ${leaseMonths} meses: ${formatSignedUsd(series.savings[leaseMonths])}. ${
     hasBreakEven ? `Equilibrio en el mes ${formatMonth(beMonth)}.` : 'Sin equilibrio dentro del plazo.'
-  }`;
+  }${shown.map((o) => ` ${o.name}: ${formatSignedUsd(o.savings[o.leaseMonths])} a ${o.leaseMonths} meses.`).join('')}`;
 
   return (
     <section aria-labelledby="chart-title">
@@ -234,6 +282,19 @@ export function CostChart({ result, leaseMonths, palmettoTotalUsd, tier }: Props
         </div>
       </div>
 
+      {mode === 'savings' && overlays.length > 0 && (
+        <ScenarioPicker
+          overlays={overlays}
+          picks={picks}
+          onToggle={toggleOverlay}
+          onClear={() => setPicks({})}
+          valueAt={(overlay) => {
+            const value = overlay.savings[month];
+            return value === undefined ? undefined : formatSignedUsd(value);
+          }}
+        />
+      )}
+
       <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-4" aria-live="off">
         <div>
           <dt className="text-muted">Mes</dt>
@@ -248,13 +309,16 @@ export function CostChart({ result, leaseMonths, palmettoTotalUsd, tier }: Props
           <dd className="mt-0.5 font-medium tabular-nums">{formatUsd(series.move[month])}</dd>
         </div>
         <div>
-          <dt className="text-muted">Ahorro acumulado</dt>
+          <dt className="flex items-center gap-2 text-muted">
+            {shown.length > 0 && <svg aria-hidden width="22" height="8"><line x1="1" y1="4" x2="21" y2="4" stroke={INK} strokeWidth="3" /></svg>}
+            {shown.length > 0 ? 'Actual' : 'Ahorro acumulado'}
+          </dt>
           <dd className={`mt-0.5 font-semibold tabular-nums ${saved >= 0 ? 'text-yes' : 'text-no'}`}>{formatSignedUsd(saved)}</dd>
         </div>
       </dl>
 
       <div className="mt-3 h-[220px] min-h-[220px] touch-pan-y sm:h-[280px] sm:min-h-[280px]" role="img" aria-label={summary}>
-        <Line key={mode} data={data} options={options} plugins={[plugin]} />
+        <Line key={`${mode}:${shown.map((o) => o.id).join()}`} data={data} options={options} plugins={[plugin]} />
       </div>
       {note && <p className="mt-2 text-[13px] text-muted">{note}</p>}
     </section>
