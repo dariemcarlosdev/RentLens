@@ -177,7 +177,8 @@ export function CostChart({ result, leaseMonths, palmettoTotalUsd, tier, overlay
         text('Mitad del plazo', half, area.top + 6, MUTED, 'center', 500);
 
         // The zero line is the reference: above it moving wins, below it renewing wins.
-        if (mode === 'savings') text('Renovar = $0', x.getPixelForValue(0) + 8, y.getPixelForValue(0) - 10, MUTED, 'left', 500);
+        // Lines climb to the right, so the right end of the zero line is the empty corner.
+        if (mode === 'savings') text('Renovar = $0', area.right - 4, y.getPixelForValue(0) - 10, MUTED, 'right', 500);
 
         const last = series.labels.length - 1;
         const endX = x.getPixelForValue(leaseMonths) + 8;
