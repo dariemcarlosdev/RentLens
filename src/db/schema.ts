@@ -1,0 +1,30 @@
+import { doublePrecision, integer, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
+
+// Shared by scenarios and the single calculator_state row. Mirrors CalculatorState in lib/schemas.ts.
+const calculatorColumns = {
+  propType: text('prop_type', { enum: ['complex', 'condo'] }).notNull(),
+  leaseMonths: integer('lease_months').notNull(),
+  moveInDate: text('move_in_date').notNull(), // YYYY-MM-DD
+  baseRentUsd: doublePrecision('base_rent_usd').notNull(),
+  freeMonths: doublePrecision('free_months').notNull(),
+  addMonthlyFeesUsd: doublePrecision('add_monthly_fees_usd').notNull(),
+  appFeeUsd: doublePrecision('app_fee_usd').notNull(),
+  adminFeeUsd: doublePrecision('admin_fee_usd').notNull(),
+  moveInFeesUsd: doublePrecision('move_in_fees_usd').notNull(),
+  physicalMoveUsd: doublePrecision('physical_move_usd').notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+};
+
+export const scenarios = pgTable('scenarios', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  ...calculatorColumns,
+});
+
+export const calculatorState = pgTable('calculator_state', {
+  id: text('id').primaryKey(), // always STATE_ROW_ID
+  ...calculatorColumns,
+});
+
+export const STATE_ROW_ID = 'default';

@@ -1,0 +1,193 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { calculate, PALMETTO_REFUND } from '@/lib/calculator';
+import { deleteScenario, fetchScenarios, fetchState, saveScenario, saveState } from '@/lib/api';
+import { formatMonth, formatUsd } from '@/lib/format';
+import { DEFAULT_SCENARIOS, stateSchema, toCalculatorInput, type CalculatorState, type Scenario } from '@/lib/schemas';
+import { getVerdict } from '@/lib/verdict';
+import { ControlDeck } from './ControlDeck';
+import { CostChart } from './CostChart';
+import { ReceiptPanel } from './ReceiptPanel';
+import { ScenarioManager } from './ScenarioManager';
+import { VerdictHero } from './VerdictHero';
+
+const SAVE_DEBOUNCE_MS = 300;
+
+function stripScenario(scenario: Scenario): CalculatorState {
+  return stateSchema.parse(scenario);
+}
+
+const FALLBACK_STATE = stripScenario(DEFAULT_SCENARIOS[0]);
+
+export function CalculatorApp() {
+  const [state, setState] = useState<CalculatorState | null>(null);
+  const [scenarios, setScenarios] = useState<Scenario[]>([]);
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const hydrated = useRef(false);
+
+  const load = useCallback(async () => {
+    try {
+      const [remoteState, remoteScenarios] = await Promise.all([fetchState(), fetchScenarios()]);
+      setError(null);
+      setScenarios(remoteScenarios);
+      setState(remoteState ?? FALLBACK_STATE);
+    } catch {
+      setState((current) => current ?? FALLBACK_STATE);
+      setError('No se pudo conectar con la base de datos. Los cambios no se guardarán hasta reconectar.');
+    }
+  }, []);
+
+  useEffect(() => {
+    const timer = setTimeout(() => void load(), 0);
+    return () => clearTimeout(timer);
+  }, [load]);
+
+  // Debounced persistence; skip the first hydrated value so loading never overwrites Neon.
+  useEffect(() => {
+    if (!state) return;
+    if (!hydrated.current) {
+      hydrated.current = true;
+      return;
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      saveState(state, controller.signal).catch((err: unknown) => {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
+        setError('No se pudo guardar el estado actual. Reintenta en unos segundos.');
+      });
+    }, SAVE_DEBOUNCE_MS);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [state]);
+
+  const input = useMemo(() => (state ? toCalculatorInput(state) : null), [state]);
+  const result = useMemo(() => (input ? calculate(input) : null), [input]);
+
+  const patch = useCallback((change: Partial<CalculatorState>) => {
+    setState((current) => (current ? { ...current, ...change } : current));
+  }, []);
+
+  const runBusy = useCallback(async (action: () => Promise<void>, failure: string) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await action();
+    } catch {
+      setError(failure);
+    } finally {
+      setBusy(false);
+    }
+  }, []);
+
+  if (!state || !input || !result) {
+    return (
+      <p role="status" className="py-24 text-center text-sm text-muted">
+        Cargando simulador…
+      </p>
+    );
+  }
+
+  const verdict = getVerdict(result, input);
+
+  const handleSelect = (scenario: Scenario) => {
+    setActiveId(scenario.id);
+    setState(stripScenario(scenario));
+  };
+
+  const handleSaveNew = (name: string) =>
+    runBusy(async () => {
+      const scenario: Scenario = { ...state, id: crypto.randomUUID(), name };
+      await saveScenario(scenario);
+      setScenarios((list) => [...list, scenario]);
+      setActiveId(scenario.id);
+    }, 'No se pudo guardar el escenario.');
+
+  const handleUpdate = () => {
+    const current = scenarios.find((s) => s.id === activeId);
+    if (!current) return;
+    void runBusy(async () => {
+      const updated: Scenario = { ...state, id: current.id, name: current.name };
+      await saveScenario(updated);
+      setScenarios((list) => list.map((s) => (s.id === updated.id ? updated : s)));
+    }, 'No se pudo actualizar el escenario.');
+  };
+
+  const handleDelete = (id: string) =>
+    runBusy(async () => {
+      await deleteScenario(id);
+      setScenarios((list) => list.filter((s) => s.id !== id));
+      setActiveId((current) => (current === id ? null : current));
+    }, 'No se pudo eliminar el escenario.');
+
+  const kpis = [
+    { label: 'Efectivo al entrar', value: formatUsd(result.totalCashNeeded) },
+    { label: `Tras reintegro (−${formatUsd(PALMETTO_REFUND)})`, value: formatUsd(result.netCashAfterRefund) },
+    { label: 'Gastos no reembolsables', value: formatUsd(result.sunkCost) },
+    { label: 'Punto de equilibrio', value: Number.isFinite(result.beMonth) ? `mes ${formatMonth(result.beMonth)}` : 'nunca' },
+  ];
+
+  return (
+    <div className="flex flex-col gap-8 lg:grid lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-start lg:gap-10">
+      {error && (
+        <div role="alert" className="flex items-center justify-between gap-4 rounded-lg bg-no-wash px-4 py-3 text-sm text-no lg:col-span-2">
+          <span>{error}</span>
+          <button type="button" onClick={() => void load()} className="btn min-h-11 shrink-0 px-4 font-medium text-fg">
+            Reintentar
+          </button>
+        </div>
+      )}
+
+      <div className="lg:col-span-2">
+        <ScenarioManager
+          scenarios={scenarios}
+          activeId={activeId}
+          state={state}
+          busy={busy}
+          onSelect={handleSelect}
+          onRestore={(previous, previousId) => {
+            setActiveId(previousId);
+            setState(previous);
+          }}
+          onSaveNew={(name) => void handleSaveNew(name)}
+          onUpdate={handleUpdate}
+          onDelete={(id) => void handleDelete(id)}
+        />
+      </div>
+
+      <div className="flex flex-col gap-8 lg:col-start-2 lg:row-start-3 [&>section+section]:rule [&>section+section]:pt-6">
+        <VerdictHero result={result} input={input} />
+        <dl className="rounded-lg border border-line bg-surface text-sm">
+          {kpis.map((kpi) => (
+            <div key={kpi.label} className="flex items-baseline justify-between gap-4 border-b border-line px-4 py-3 last:border-b-0">
+              <dt className="text-muted">{kpi.label}</dt>
+              <dd className="font-semibold">{kpi.value}</dd>
+            </div>
+          ))}
+        </dl>
+        <div className="flex gap-2">
+          {[1715, 1650].map((rent) => (
+            <button
+              key={rent}
+              type="button"
+              onClick={() => patch({ baseRentUsd: rent })}
+              className="btn min-h-11 flex-1 px-3 text-sm font-medium"
+            >
+              {rent === 1715 ? 'Límite' : 'Ideal'} {formatUsd(rent)}
+            </button>
+          ))}
+        </div>
+        <ReceiptPanel result={result} input={input} />
+        <CostChart result={result} leaseMonths={input.leaseMonths} tier={verdict.tier} />
+      </div>
+
+      <div className="lg:sticky lg:top-6 lg:col-start-1 lg:row-start-3">
+        <ControlDeck state={state} onChange={patch} />
+      </div>
+    </div>
+  );
+}

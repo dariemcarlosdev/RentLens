@@ -1,0 +1,297 @@
+'use client';
+
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { calculate } from '@/lib/calculator';
+import { formatSignedUsd, formatUsd } from '@/lib/format';
+import { stateSchema, toCalculatorInput, type CalculatorState, type Scenario } from '@/lib/schemas';
+import { getVerdict, type VerdictTier } from '@/lib/verdict';
+
+interface Props {
+  scenarios: Scenario[];
+  activeId: string | null;
+  /** Current calculator values, used to detect unsaved changes. */
+  state: CalculatorState;
+  busy: boolean;
+  onSelect: (scenario: Scenario) => void;
+  /** Puts back the values (and active scenario) that were on screen before a switch. */
+  onRestore: (state: CalculatorState, activeId: string | null) => void;
+  onSaveNew: (name: string) => void;
+  onUpdate: () => void;
+  onDelete: (id: string) => void;
+}
+
+interface UndoEntry {
+  name: string;
+  state: CalculatorState;
+  activeId: string | null;
+}
+
+const STATE_KEYS = Object.keys(stateSchema.shape) as (keyof CalculatorState)[];
+const UNDO_MS = 5000;
+
+const TONE_DOT: Record<VerdictTier, string> = { yes: 'bg-yes', marginal: 'bg-marginal', no: 'bg-no' };
+const TONE_LABEL: Record<VerdictTier, string> = {
+  yes: 'Compensa mudarse',
+  marginal: 'No compensa solo por dinero',
+  no: 'No compensa',
+};
+
+function sameState(a: CalculatorState, b: CalculatorState): boolean {
+  return STATE_KEYS.every((key) => a[key] === b[key]);
+}
+
+function Icon({ children, className = 'h-4 w-4' }: { children: React.ReactNode; className?: string }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 16 16" className={className} fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+      {children}
+    </svg>
+  );
+}
+
+const action = 'btn h-11 px-4 text-sm font-medium';
+
+export function ScenarioManager({ scenarios, activeId, state, busy, onSelect, onRestore, onSaveNew, onUpdate, onDelete }: Props) {
+  const [open, setOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [name, setName] = useState('');
+  const [confirmId, setConfirmId] = useState<string | null>(null);
+  const [undo, setUndo] = useState<UndoEntry | null>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  const active = scenarios.find((s) => s.id === activeId) ?? null;
+  const dirty = active !== null && !sameState(state, active);
+
+  const rows = useMemo(
+    () =>
+      scenarios.map((scenario) => {
+        const input = toCalculatorInput(scenario);
+        const result = calculate(input);
+        return { scenario, tier: getVerdict(result, input).tier, net: result.netMonthlyReal };
+      }),
+    [scenarios],
+  );
+
+  useEffect(() => {
+    if (!undo) return;
+    const timer = setTimeout(() => setUndo(null), UNDO_MS);
+    return () => clearTimeout(timer);
+  }, [undo]);
+
+  useEffect(() => {
+    if (!open) return;
+    const panel = panelRef.current;
+    const target = panel?.querySelector<HTMLElement>('[data-active="true"]') ?? panel?.querySelector<HTMLElement>('[data-row]') ?? panel?.querySelector<HTMLElement>('[data-first]');
+    target?.focus();
+  }, [open]);
+
+  const close = (returnFocus = true) => {
+    setOpen(false);
+    setSaving(false);
+    setConfirmId(null);
+    if (returnFocus) triggerRef.current?.focus();
+  };
+
+  const choose = (scenario: Scenario) => {
+    if (!sameState(state, scenario)) {
+      setUndo({ name: scenario.name, state, activeId });
+    }
+    onSelect(scenario);
+    close();
+  };
+
+  const saveNew = () => {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    onSaveNew(trimmed);
+    setName('');
+    close();
+  };
+
+  const onPanelKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === 'Escape') {
+      event.stopPropagation();
+      close();
+      return;
+    }
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    const items = Array.from(panelRef.current?.querySelectorAll<HTMLElement>('[data-row]') ?? []);
+    if (items.length === 0) return;
+    event.preventDefault();
+    const index = items.indexOf(document.activeElement as HTMLElement);
+    const next = event.key === 'ArrowDown' ? (index + 1) % items.length : (index - 1 + items.length) % items.length;
+    items[next].focus();
+  };
+
+  return (
+    <section aria-labelledby="scn-title">
+      <h2 id="scn-title" className="font-display text-lg font-semibold tracking-tight">
+        Escenarios
+      </h2>
+
+      <div className="mt-3 flex gap-2">
+        <div className="relative min-w-0 flex-1">
+          <button
+            ref={triggerRef}
+            type="button"
+            aria-haspopup="dialog"
+            aria-expanded={open}
+            onClick={() => (open ? close(false) : setOpen(true))}
+            className="field flex h-11 w-full items-center justify-between gap-3 px-3 text-left text-sm text-fg"
+          >
+            <span className="flex min-w-0 items-center gap-2">
+              <span className={`truncate ${active ? 'font-medium' : 'text-muted'}`}>{active ? active.name : scenarios.length > 0 ? 'Elegir escenario' : 'Sin escenarios guardados'}</span>
+              {dirty && <span className="shrink-0 rounded-full bg-marginal-wash px-2 py-0.5 text-xs font-medium text-marginal">Sin guardar</span>}
+            </span>
+            <Icon className={`h-4 w-4 shrink-0 text-muted transition-transform ${open ? 'rotate-180' : ''}`}>
+              <path d="M4 6l4 4 4-4" />
+            </Icon>
+          </button>
+
+          {open && (
+            <>
+              <div aria-hidden="true" className="fixed inset-0 z-30 bg-fg/40 sm:bg-transparent" onClick={() => close()} />
+              <div
+                ref={panelRef}
+                role="dialog"
+                aria-label="Escenarios guardados"
+                onKeyDown={onPanelKeyDown}
+                className="fixed inset-x-0 bottom-0 z-40 max-h-[80dvh] overflow-y-auto rounded-t-2xl border border-line-strong bg-surface pb-[env(safe-area-inset-bottom)] shadow-lg sm:absolute sm:inset-x-auto sm:bottom-auto sm:left-0 sm:top-full sm:mt-2 sm:max-h-[26rem] sm:w-[min(30rem,100%)] sm:rounded-xl sm:pb-0"
+              >
+                {rows.length === 0 ? (
+                  <p className="px-4 py-5 text-sm text-muted">Sin escenarios. Guarda el actual para compararlo después.</p>
+                ) : (
+                  <ul aria-label="Escenarios guardados" className="p-1.5">
+                    {rows.map(({ scenario, tier, net }) => {
+                      const isActive = scenario.id === activeId;
+                      const confirming = confirmId === scenario.id;
+                      return (
+                        <li key={scenario.id} className={`flex items-center gap-1 rounded-lg ${isActive ? 'bg-surface-2' : ''}`}>
+                          {confirming ? (
+                            <>
+                              <p className="min-w-0 flex-1 truncate px-3 text-sm">¿Eliminar «{scenario.name}»?</p>
+                              <button
+                                type="button"
+                                data-row
+                                disabled={busy}
+                                onClick={() => {
+                                  onDelete(scenario.id);
+                                  setConfirmId(null);
+                                }}
+                                className="btn h-11 shrink-0 !border-no !bg-no px-3 text-sm font-medium !text-white"
+                              >
+                                Eliminar
+                              </button>
+                              <button type="button" data-row onClick={() => setConfirmId(null)} className="btn h-11 shrink-0 px-3 text-sm font-medium">
+                                Cancelar
+                              </button>
+                            </>
+                          ) : (
+                            <>
+                              <button
+                                type="button"
+                                data-row
+                                data-active={isActive}
+                                aria-current={isActive ? 'true' : undefined}
+                                onClick={() => choose(scenario)}
+                                className="flex min-h-12 min-w-0 flex-1 items-center gap-3 rounded-lg px-3 py-2 text-left transition-colors hover:bg-surface-2"
+                              >
+                                <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${TONE_DOT[tier]}`} />
+                                <span className="min-w-0 flex-1">
+                                  <span className="block truncate text-sm font-medium text-fg">{scenario.name}</span>
+                                  <span className="block truncate text-[13px] tabular-nums text-muted">
+                                    {scenario.propType === 'condo' ? 'Condo · ' : ''}
+                                    {scenario.leaseMonths}m · {formatUsd(scenario.baseRentUsd)} · {formatSignedUsd(net)}/mes
+                                    <span className="sr-only"> · {TONE_LABEL[tier]}</span>
+                                  </span>
+                                </span>
+                                {isActive && (
+                                  <Icon className="h-4 w-4 shrink-0 text-fg">
+                                    <path d="M3.5 8.5l3 3 6-7" />
+                                  </Icon>
+                                )}
+                              </button>
+                              <button
+                                type="button"
+                                data-row
+                                aria-label={`Eliminar ${scenario.name}`}
+                                disabled={busy}
+                                onClick={() => setConfirmId(scenario.id)}
+                                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-surface-2 hover:text-no disabled:opacity-40"
+                              >
+                                <Icon>
+                                  <path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8h5.8l.6-8" />
+                                </Icon>
+                              </button>
+                            </>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+
+                <div className="border-t border-line p-3">
+                  {saving ? (
+                    <div className="flex gap-2">
+                      <label htmlFor="scn-name" className="sr-only">
+                        Nombre del escenario
+                      </label>
+                      <input
+                        id="scn-name"
+                        autoFocus
+                        value={name}
+                        maxLength={40}
+                        placeholder="Nombre del escenario"
+                        onChange={(e) => setName(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key !== 'Enter') return;
+                          // Stop the Enter from also activating the trigger that takes focus on close.
+                          e.preventDefault();
+                          saveNew();
+                        }}
+                        className="field h-11 min-w-0 flex-1 px-3 text-fg outline-none placeholder:text-muted"
+                      />
+                      <button type="button" className={`${action} btn-primary`} disabled={busy || !name.trim()} onClick={saveNew}>
+                        Guardar
+                      </button>
+                    </div>
+                  ) : (
+                    <button type="button" data-first className={`${action} w-full`} disabled={busy} onClick={() => setSaving(true)}>
+                      Guardar actual como nuevo…
+                    </button>
+                  )}
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+
+        {dirty && (
+          <button type="button" className={`${action} btn-primary shrink-0`} disabled={busy} onClick={onUpdate}>
+            Actualizar
+          </button>
+        )}
+      </div>
+
+      {undo && (
+        <div
+          role="status"
+          className="fixed bottom-[calc(env(safe-area-inset-bottom)+1rem)] left-1/2 z-50 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-3 rounded-lg bg-fg py-1.5 pl-4 pr-1.5 text-sm text-white shadow-lg"
+        >
+          <span className="min-w-0 truncate">Cargado «{undo.name}»</span>
+          <button
+            type="button"
+            className="min-h-11 shrink-0 rounded-md px-3 font-medium underline underline-offset-2 hover:bg-white/10"
+            onClick={() => {
+              onRestore(undo.state, undo.activeId);
+              setUndo(null);
+            }}
+          >
+            Deshacer
+          </button>
+        </div>
+      )}
+    </section>
+  );
+}

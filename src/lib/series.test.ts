@@ -1,0 +1,22 @@
+import { describe, it, expect } from 'vitest';
+import { buildCostSeries } from './series';
+import { PALMETTO_TOTAL } from './calculator';
+
+describe('buildCostSeries', () => {
+  it('has leaseMonths + 1 points, labelled 0..n', () => {
+    const s = buildCostSeries({ sunkCost: 1000, newAllIn: 2000 }, 12);
+    expect(s.labels).toHaveLength(13);
+    expect(s.labels[0]).toBe(0);
+    expect(s.labels[12]).toBe(12);
+    expect(s.stay).toHaveLength(13);
+    expect(s.move).toHaveLength(13);
+  });
+
+  it('stay = PALMETTO_TOTAL * m rounded; move = sunk + newAllIn * m rounded', () => {
+    const s = buildCostSeries({ sunkCost: 1099.4, newAllIn: 1940.6 }, 14);
+    expect(s.stay[0]).toBe(0);
+    expect(s.stay[3]).toBe(Math.round(PALMETTO_TOTAL * 3));
+    expect(s.move[0]).toBe(1099);
+    expect(s.move[14]).toBe(Math.round(1099.4 + 1940.6 * 14));
+  });
+});
