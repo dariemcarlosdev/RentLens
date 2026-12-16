@@ -6,6 +6,8 @@ export interface ScenarioOverlay {
   id: string;
   name: string;
   leaseMonths: number;
+  /** Target rent (Ideal, Límite) rather than a real apartment: pickers list it apart. */
+  isReference: boolean;
   /** Engine `netMonthlyReal`: comparable across lease terms, so it is the ranking metric. */
   netMonthlyUsd: number;
   /** Cumulative savings vs renewing, months 0..leaseMonths. */
@@ -28,6 +30,6 @@ export function buildScenarioOverlays(
       const input = toCalculatorInput({ ...scenario, ...baseline });
       const result = calculate(input);
       const { savings } = buildCostSeries(result, input.leaseMonths, input.palmettoTotalUsd);
-      return { id: scenario.id, name: scenario.name, leaseMonths: input.leaseMonths, netMonthlyUsd: result.netMonthlyReal, savings };
+      return { id: scenario.id, name: scenario.name, leaseMonths: input.leaseMonths, isReference: scenario.isReference, netMonthlyUsd: result.netMonthlyReal, savings };
     });
 }

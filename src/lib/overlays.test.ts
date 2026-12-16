@@ -43,6 +43,11 @@ describe('buildScenarioOverlays', () => {
     expect(overlay.netMonthlyUsd).toBe(calculate(toCalculatorInput({ ...scenario({ leaseMonths: 16 }), ...custom })).netMonthlyReal);
   });
 
+  it('passes the reference flag through so pickers can group', () => {
+    const overlays = buildScenarioOverlays([scenario({ id: 'p' }), scenario({ id: 'r', isReference: true })], baseline, null);
+    expect(overlays.map((o) => [o.id, o.isReference])).toEqual([['p', false], ['r', true]]);
+  });
+
   it('uses the current Palmetto baseline, not the default', () => {
     const custom = { palmettoRenewalUsd: 2000, palmettoUtilitiesUsd: 200, palmettoSqft: 700 };
     const [overlay] = buildScenarioOverlays([scenario()], custom, null);

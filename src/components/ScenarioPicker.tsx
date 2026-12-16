@@ -39,6 +39,11 @@ export function ScenarioPicker({ overlays, picks, onToggle, onClear, valueAt }: 
   // Best monthly net first (same metric as the scenario dropdown): with many scenarios the useful ones are at the top.
   const ranked = [...overlays].sort((a, b) => b.netMonthlyUsd - a.netMonthlyUsd);
   const visible = needle ? ranked.filter((overlay) => overlay.name.toLowerCase().includes(needle)) : ranked;
+  // Real apartments first, target rents (Ideal, Límite) apart; headings only when both groups are listed.
+  const sections = [
+    { key: 'properties', label: 'Propiedades', items: visible.filter((overlay) => !overlay.isReference) },
+    { key: 'references', label: 'Referencias', items: visible.filter((overlay) => overlay.isReference) },
+  ].filter((section) => section.items.length > 0);
 
   // A single candidate needs no list: one toggle says it all.
   if (overlays.length === 1) {
@@ -140,8 +145,14 @@ export function ScenarioPicker({ overlays, picks, onToggle, onClear, valueAt }: 
             </div>
           )}
 
-          <ul className="max-h-56 divide-y divide-line overflow-y-auto">
-            {visible.map((overlay) => {
+          <div className="max-h-64 overflow-y-auto">
+            {sections.map((section) => (
+            <div key={section.key} className="border-b border-line last:border-b-0">
+            {sections.length > 1 && (
+              <p className="bg-surface-2 px-3 py-1.5 text-xs font-medium uppercase tracking-wider text-muted">{section.label}</p>
+            )}
+            <ul aria-label={section.label} className="divide-y divide-line">
+            {section.items.map((overlay) => {
               const checked = overlay.id in picks;
               const blocked = full && !checked;
               return (
@@ -169,8 +180,11 @@ export function ScenarioPicker({ overlays, picks, onToggle, onClear, valueAt }: 
                 </li>
               );
             })}
-            {visible.length === 0 && <li className="px-3 py-3 text-sm text-muted">Ningún escenario coincide con “{query}”.</li>}
-          </ul>
+            </ul>
+            </div>
+            ))}
+            {visible.length === 0 && <p className="px-3 py-3 text-sm text-muted">Ningún escenario coincide con “{query}”.</p>}
+          </div>
 
           <div className="flex min-h-11 items-center justify-between gap-3 border-t border-line px-3 text-[13px] text-muted">
             <span>{full ? `Máximo ${MAX_OVERLAYS} a la vez. Quita uno para elegir otro.` : 'Ordenados por ahorro neto al mes, de mayor a menor.'}</span>
