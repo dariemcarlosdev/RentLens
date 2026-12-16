@@ -137,8 +137,19 @@ export function CostChart({ result, leaseMonths, palmettoTotalUsd, tier }: Props
           text(formatSignedUsd(series.savings[last]), x.getPixelForValue(leaseMonths) + 8, endY, series.savings[last] >= 0 ? YES : NO, 'left', 700);
           text(formatSignedUsd(series.savings[0]), x.getPixelForValue(0) + 8, y.getPixelForValue(series.savings[0]) + 16, NO, 'left', 700);
         } else {
-          text('Renovar', x.getPixelForValue(leaseMonths) + 8, y.getPixelForValue(series.stay[last]), MUTED, 'left', 600);
-          text('Mudarse', x.getPixelForValue(leaseMonths) + 8, y.getPixelForValue(series.move[last]), moveColor, 'left', 700);
+          // End values are close on this scale: keep the labels at least 16px apart.
+          const labels = [
+            { name: 'Renovar', py: y.getPixelForValue(series.stay[last]), color: MUTED, weight: 600 },
+            { name: 'Mudarse', py: y.getPixelForValue(series.move[last]), color: moveColor, weight: 700 },
+          ].sort((a, b) => a.py - b.py);
+          const overlap = 16 - (labels[1].py - labels[0].py);
+          if (overlap > 0) {
+            labels[0].py -= overlap / 2;
+            labels[1].py += overlap / 2;
+          }
+          for (const label of labels) {
+            text(label.name, x.getPixelForValue(leaseMonths) + 8, label.py, label.color, 'left', label.weight);
+          }
         }
 
         if (hasBreakEven) {
