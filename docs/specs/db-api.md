@@ -30,3 +30,9 @@ None (routes only). Consumers later: ControlDeck, ScenarioManager.
 - State is one global row (`id = 'default'`).
 ## Out of scope
 Rate limiting, migrations beyond `drizzle-kit push`, import/export UI.
+
+## Access control (shared secret)
+- `src/proxy.ts` guards every page and `/api/*` with HTTP Basic auth; the username is ignored, the password must equal `APP_PASSWORD`.
+- `APP_PASSWORD` unset: open in development, `503` in production (fails closed).
+- State-changing requests whose `Origin` differs from `Host` get `403` (Basic credentials are sent cross-site by browsers).
+- Single-user model: no per-user ownership of scenarios or state.
