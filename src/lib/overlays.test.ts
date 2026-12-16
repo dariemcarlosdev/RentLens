@@ -37,6 +37,12 @@ describe('buildScenarioOverlays', () => {
     expect(overlay.savings[12]).toBe(Math.round(PALMETTO_TOTAL * 12) - Math.round(result.sunkCost + result.newAllIn * 12));
   });
 
+  it('carries the engine monthly net so pickers can rank by it', () => {
+    const custom = { palmettoRenewalUsd: 2000, palmettoUtilitiesUsd: 200, palmettoSqft: 700 };
+    const [overlay] = buildScenarioOverlays([scenario({ leaseMonths: 16 })], custom, null);
+    expect(overlay.netMonthlyUsd).toBe(calculate(toCalculatorInput({ ...scenario({ leaseMonths: 16 }), ...custom })).netMonthlyReal);
+  });
+
   it('uses the current Palmetto baseline, not the default', () => {
     const custom = { palmettoRenewalUsd: 2000, palmettoUtilitiesUsd: 200, palmettoSqft: 700 };
     const [overlay] = buildScenarioOverlays([scenario()], custom, null);

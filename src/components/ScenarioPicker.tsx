@@ -36,8 +36,8 @@ export function ScenarioPicker({ overlays, picks, onToggle, onClear, valueAt }: 
   const selected = overlays.filter((overlay) => overlay.id in picks);
   const full = selected.length >= MAX_OVERLAYS;
   const needle = query.trim().toLowerCase();
-  // Best net savings first: with many scenarios the useful ones are at the top.
-  const ranked = [...overlays].sort((a, b) => b.savings[b.leaseMonths] - a.savings[a.leaseMonths]);
+  // Best monthly net first (same metric as the scenario dropdown): with many scenarios the useful ones are at the top.
+  const ranked = [...overlays].sort((a, b) => b.netMonthlyUsd - a.netMonthlyUsd);
   const visible = needle ? ranked.filter((overlay) => overlay.name.toLowerCase().includes(needle)) : ranked;
 
   // A single candidate needs no list: one toggle says it all.
@@ -163,7 +163,7 @@ export function ScenarioPicker({ overlays, picks, onToggle, onClear, valueAt }: 
                       {checked && <Swatch {...OVERLAY_STYLES[picks[overlay.id]]} />}
                     </span>
                     <span className="shrink-0 tabular-nums text-muted">
-                      {formatSignedUsd(overlay.savings[overlay.leaseMonths])} · {overlay.leaseMonths}m
+                      {formatSignedUsd(overlay.netMonthlyUsd)}/mes · {overlay.leaseMonths}m
                     </span>
                   </label>
                 </li>
@@ -173,7 +173,7 @@ export function ScenarioPicker({ overlays, picks, onToggle, onClear, valueAt }: 
           </ul>
 
           <div className="flex min-h-11 items-center justify-between gap-3 border-t border-line px-3 text-[13px] text-muted">
-            <span>{full ? `Máximo ${MAX_OVERLAYS} a la vez. Quita uno para elegir otro.` : 'Ordenados por ahorro neto al final del plazo, de mayor a menor.'}</span>
+            <span>{full ? `Máximo ${MAX_OVERLAYS} a la vez. Quita uno para elegir otro.` : 'Ordenados por ahorro neto al mes, de mayor a menor.'}</span>
             {selected.length > 0 && (
               <button type="button" onClick={onClear} className="min-h-10 shrink-0 font-medium text-fg underline underline-offset-2">
                 Quitar todos
