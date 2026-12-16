@@ -42,7 +42,9 @@ next-env.d.ts
 
 # local-only docs
 CLAUDE.md
+AGENTS.md
 Rules.md
+/docs/
 
 # local tooling state
 /.remember/
