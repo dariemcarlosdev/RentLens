@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@source not "../../.vs";
 
 @theme inline {
   --color-bg: #f6f7f9;

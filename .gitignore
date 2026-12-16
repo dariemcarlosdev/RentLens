@@ -46,3 +46,9 @@ Rules.md
 
 # local tooling state
 /.remember/
+
+.vercel
+.env*
+
+# Visual Studio state
+/.vs/
