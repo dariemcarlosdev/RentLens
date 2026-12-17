@@ -17,6 +17,7 @@ import { AboutRentLens } from "@/features/shell/AboutRentLens";
 import { PalmettoSettings } from "@/features/settings/PalmettoSettings";
 import { ReceiptPanel } from "@/features/calculation/ReceiptPanel";
 import { ScenarioManager, sameState } from "@/features/shell/ScenarioManager";
+import { WinnerStrip } from "@/features/scenarios/WinnerStrip";
 import { VerdictHero } from "@/features/verdict/VerdictHero";
 
 const SAVE_DEBOUNCE_MS = 300;
@@ -288,7 +289,7 @@ export function CalculatorApp() {
           </div>
         )}
 
-        <div className="lg:col-span-2">
+        <div className="flex flex-col gap-3 lg:col-span-2">
           <ScenarioManager
             scenarios={scenarios}
             activeId={activeId}
@@ -309,6 +310,13 @@ export function CalculatorApp() {
             }}
             onEdit={handleEdit}
             onDelete={(id) => void handleDelete(id)}
+          />
+          <WinnerStrip
+            scenarios={scenarios}
+            baseline={state}
+            activeId={activeId}
+            activeNet={result.netMonthlyReal}
+            onSelect={handleSelect}
           />
         </div>
 
