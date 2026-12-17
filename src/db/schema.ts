@@ -32,6 +32,7 @@ export const calculatorState = pgTable('calculator_state', {
   // Palmetto Place baseline (editable in settings); defaults mirror PALMETTO_RENEWAL / PALMETTO_UTILITIES.
   palmettoRenewalUsd: doublePrecision('palmetto_renewal_usd').notNull().default(1936.61),
   palmettoUtilitiesUsd: doublePrecision('palmetto_utilities_usd').notNull().default(160),
+  palmettoRefundUsd: doublePrecision('palmetto_refund_usd').notNull().default(1700),
   palmettoSqft: integer('palmetto_sqft').notNull().default(700),
   palmettoName: text('palmetto_name').notNull().default('Palmetto Place'),
   ...calculatorColumns,

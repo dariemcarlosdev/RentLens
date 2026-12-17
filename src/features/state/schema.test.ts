@@ -88,6 +88,15 @@ describe('Palmetto baseline in state', () => {
     expect(parsed.palmettoUtilitiesUsd).toBe(160);
   });
 
+  it('defaults the refund to 1700 and accepts 0', () => {
+    expect(stateSchema.parse(validState).palmettoRefundUsd).toBe(1700);
+    expect(stateSchema.parse({ ...validState, palmettoRefundUsd: 0 }).palmettoRefundUsd).toBe(0);
+  });
+
+  it('rejects a negative refund', () => {
+    expect(stateSchema.safeParse({ ...validState, palmettoRefundUsd: -1 }).success).toBe(false);
+  });
+
   it('first-run default is the 12-month term', () => {
     expect(DEFAULT_STATE.leaseMonths).toBe(12);
   });

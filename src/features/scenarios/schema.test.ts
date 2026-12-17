@@ -71,6 +71,12 @@ describe('Palmetto baseline in scenarios', () => {
     expect(custom.palmettoTotalUsd).toBe(2150);
   });
 
+  it('toCalculatorInput carries the refund (default and custom)', () => {
+    const fields = scenarioFieldsSchema.parse(validState);
+    expect(toCalculatorInput(fields).palmettoRefundUsd).toBe(1700);
+    expect(toCalculatorInput({ ...fields, palmettoRefundUsd: 900 }).palmettoRefundUsd).toBe(900);
+  });
+
   it('scenarios do not carry the baseline', () => {
     const scenario = scenarioSchema.parse({ ...validState, id: 'x', name: 'x', palmettoRenewalUsd: 1 });
     expect('palmettoRenewalUsd' in scenario).toBe(false);

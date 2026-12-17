@@ -1,4 +1,4 @@
-import { PALMETTO_REFUND, type CalculatorInput, type CalculatorResult } from '@/features/calculation/calculator';
+import { type CalculatorInput, type CalculatorResult } from '@/features/calculation/calculator';
 import { formatMonth, formatUsd } from '@/shared/format';
 
 function Row({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
@@ -39,7 +39,7 @@ export function ReceiptPanel({ result, input, baselineName }: { result: Calculat
       <h3 className="mt-5 text-[13px] font-medium text-fg">Efectivo</h3>
       <dl className="mt-1">
         <Row label="Efectivo total necesario" value={formatUsd(result.totalCashNeeded)} />
-        <Row label={`Reintegro ${baselineName}`} value={`-${formatUsd(PALMETTO_REFUND)}`} />
+        <Row label={`Reintegro ${baselineName}`} value={`-${formatUsd(input.palmettoRefundUsd)}`} />
         <Row label="Efectivo neto tras reintegro" value={formatUsd(result.netCashAfterRefund)} strong />
       </dl>
 

@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { calculate, DEFAULT_PROPERTY_NAME, PALMETTO_REFUND } from "@/features/calculation/calculator";
+import { calculate, DEFAULT_PROPERTY_NAME } from "@/features/calculation/calculator";
 import { deleteScenario, fetchScenarios, saveScenario } from "@/features/scenarios/api";
 import { fetchState, saveState } from "@/features/state/api";
 import { formatMonth, formatUsd } from "@/shared/format";
@@ -31,6 +31,7 @@ function withBaseline(
     ...fields,
     palmettoRenewalUsd: current.palmettoRenewalUsd,
     palmettoUtilitiesUsd: current.palmettoUtilitiesUsd,
+    palmettoRefundUsd: current.palmettoRefundUsd,
     palmettoSqft: current.palmettoSqft,
     palmettoName: current.palmettoName,
   };
@@ -245,7 +246,7 @@ export function CalculatorApp() {
   const kpis = [
     { label: "Efectivo al entrar", value: formatUsd(result.totalCashNeeded) },
     {
-      label: `Tras reintegro (−${formatUsd(PALMETTO_REFUND)})`,
+      label: "Neto tras reintegro",
       value: formatUsd(result.netCashAfterRefund),
     },
     { label: "Gastos no reembolsables", value: formatUsd(result.sunkCost) },
@@ -266,6 +267,7 @@ export function CalculatorApp() {
         baseline={{
           palmettoRenewalUsd: state.palmettoRenewalUsd,
           palmettoUtilitiesUsd: state.palmettoUtilitiesUsd,
+          palmettoRefundUsd: state.palmettoRefundUsd,
           palmettoSqft: state.palmettoSqft,
           palmettoName: state.palmettoName,
         }}

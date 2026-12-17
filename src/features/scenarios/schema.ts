@@ -4,6 +4,7 @@ import {
   ALLOWED_TERMS,
   getOverlapDays,
   getPalmettoTotal,
+  PALMETTO_REFUND,
   PALMETTO_RENEWAL,
   PALMETTO_UTILITIES,
   type CalculatorInput,
@@ -75,6 +76,7 @@ export function toCalculatorInput(state: ScenarioFields & Partial<Baseline>): Ca
     freeMonths,
     palmettoRenewalUsd = PALMETTO_RENEWAL,
     palmettoUtilitiesUsd = PALMETTO_UTILITIES,
+    palmettoRefundUsd = PALMETTO_REFUND,
     sqft: _sqft,
     beds: _beds,
     baths: _baths,
@@ -87,6 +89,7 @@ export function toCalculatorInput(state: ScenarioFields & Partial<Baseline>): Ca
     ...rest,
     rawFreeMonths: freeMonths,
     palmettoTotalUsd: getPalmettoTotal(palmettoRenewalUsd, palmettoUtilitiesUsd),
+    palmettoRefundUsd,
   };
   delete input.id;
   delete input.name;

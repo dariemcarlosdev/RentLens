@@ -1,7 +1,13 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
-import { DEFAULT_PROPERTY_NAME, getPalmettoTotal, PALMETTO_RENEWAL, PALMETTO_UTILITIES } from '@/features/calculation/calculator';
+import {
+  DEFAULT_PROPERTY_NAME,
+  getPalmettoTotal,
+  PALMETTO_REFUND,
+  PALMETTO_RENEWAL,
+  PALMETTO_UTILITIES,
+} from '@/features/calculation/calculator';
 import { formatUsd } from '@/shared/format';
 import { MAX_NAME_LENGTH } from '@/shared/validation';
 import type { Baseline } from './schema';
@@ -50,7 +56,7 @@ interface FormProps {
 function SettingsForm({ titleId, baseline, onChange, onClose }: FormProps) {
   const nameId = useId();
   const errorId = useId();
-  const { palmettoName, palmettoRenewalUsd, palmettoUtilitiesUsd } = baseline;
+  const { palmettoName, palmettoRenewalUsd, palmettoUtilitiesUsd, palmettoRefundUsd } = baseline;
   // The draft may be momentarily invalid (empty); only valid names reach the saved state.
   const [draft, setDraft] = useState(palmettoName);
   const nameMissing = draft.trim().length === 0;
@@ -58,7 +64,8 @@ function SettingsForm({ titleId, baseline, onChange, onClose }: FormProps) {
   const isDefault =
     palmettoName === DEFAULT_PROPERTY_NAME &&
     palmettoRenewalUsd === PALMETTO_RENEWAL &&
-    palmettoUtilitiesUsd === PALMETTO_UTILITIES;
+    palmettoUtilitiesUsd === PALMETTO_UTILITIES &&
+    palmettoRefundUsd === PALMETTO_REFUND;
 
   function editName(value: string) {
     setDraft(value);
@@ -72,6 +79,7 @@ function SettingsForm({ titleId, baseline, onChange, onClose }: FormProps) {
       palmettoName: DEFAULT_PROPERTY_NAME,
       palmettoRenewalUsd: PALMETTO_RENEWAL,
       palmettoUtilitiesUsd: PALMETTO_UTILITIES,
+      palmettoRefundUsd: PALMETTO_REFUND,
     });
   }
 
@@ -142,6 +150,14 @@ function SettingsForm({ titleId, baseline, onChange, onClose }: FormProps) {
           step={5}
           value={palmettoUtilitiesUsd}
           onChange={(v) => onChange({ palmettoUtilitiesUsd: v })}
+        />
+        <Stepper
+          label="Reintegro del depósito"
+          hint="USD al salir"
+          max={5000}
+          step={50}
+          value={palmettoRefundUsd}
+          onChange={(v) => onChange({ palmettoRefundUsd: v })}
         />
         <Stepper
           label="Tamaño"

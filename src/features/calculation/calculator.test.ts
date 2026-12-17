@@ -24,6 +24,7 @@ const build = (overrides: Partial<CalculatorInput> = {}): CalculatorInput => ({
   physicalMoveUsd: 0,
   moveInDate: '2027-03-01',
   palmettoTotalUsd: PALMETTO_TOTAL,
+  palmettoRefundUsd: PALMETTO_REFUND,
   ...overrides,
 });
 
@@ -91,6 +92,19 @@ describe('complex vs condo upfront / sunk split', () => {
     expect(r.sunkCost).toBe(1150);
     expect(r.totalCashNeeded).toBe(7150);
     expect(r.netCashAfterRefund).toBe(7150 - PALMETTO_REFUND);
+  });
+
+  it.each([0, 1200, 5000])('subtracts the configured refund (%i) from net cash only', (refund) => {
+    const base = calculate(build({ ...fees }));
+    const r = calculate(build({ ...fees, palmettoRefundUsd: refund }));
+    expect(r.netCashAfterRefund).toBe(3150 - refund);
+    expect(r.totalCashNeeded).toBe(base.totalCashNeeded);
+    expect(r.netTerm).toBe(base.netTerm);
+    expect(r.compensates).toBe(base.compensates);
+  });
+
+  it('defaults the refund to PALMETTO_REFUND', () => {
+    expect(DEFAULT_INPUT.palmettoRefundUsd).toBe(PALMETTO_REFUND);
   });
 
   it('uses the full base rent (not the free-month-adjusted one) upfront', () => {

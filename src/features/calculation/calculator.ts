@@ -4,6 +4,7 @@
 export const PALMETTO_UTILITIES = 160;
 export const PALMETTO_RENEWAL = 1936.61;
 export const PALMETTO_TOTAL = 2096.61; // PALMETTO_RENEWAL + PALMETTO_UTILITIES
+/** Default refundable deposit returned on vacating (editable in settings). */
 export const PALMETTO_REFUND = 1700;
 /** Palmetto Place unit size (informational, never enters the engine). */
 export const PALMETTO_SQFT = 700;
@@ -21,6 +22,8 @@ export type PropType = 'complex' | 'condo';
 export interface CalculatorInput {
   /** Palmetto Place all-in monthly cost (renewal + utilities). */
   palmettoTotalUsd: number;
+  /** Deposit refunded when vacating Palmetto Place; only affects net cash. */
+  palmettoRefundUsd: number;
   propType: PropType;
   leaseMonths: number;
   baseRentUsd: number;
@@ -55,6 +58,7 @@ export interface CalculatorResult {
 
 export const DEFAULT_INPUT: CalculatorInput = {
   palmettoTotalUsd: PALMETTO_TOTAL,
+  palmettoRefundUsd: PALMETTO_REFUND,
   propType: 'complex',
   leaseMonths: 12,
   baseRentUsd: 0,
@@ -97,6 +101,7 @@ export function getOverlapDays(moveInDate: string): number {
 export function calculate(input: CalculatorInput): CalculatorResult {
   const {
     palmettoTotalUsd,
+    palmettoRefundUsd,
     propType,
     leaseMonths,
     baseRentUsd,
@@ -124,7 +129,7 @@ export function calculate(input: CalculatorInput): CalculatorResult {
   const sunkCost = entryFees + physicalMoveUsd + overlapCost;
   const moveInUpfront = baseRentUsd + lastMonthVal + depositVal;
   const totalCashNeeded = moveInUpfront + sunkCost;
-  const netCashAfterRefund = totalCashNeeded - PALMETTO_REFUND;
+  const netCashAfterRefund = totalCashNeeded - palmettoRefundUsd;
 
   const monthlyDiff = palmettoTotalUsd - newAllIn;
   const netTerm = monthlyDiff * leaseMonths - sunkCost;
