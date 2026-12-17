@@ -42,11 +42,11 @@ describe('stateSchema', () => {
     expect(stateSchema.safeParse({ ...validState, propType: 'house' }).success).toBe(false);
   });
 
-  it.each(['2027-02-01', '2027-02-22', '2027-03-01'])('accepts moveInDate %s', (moveInDate) => {
+  it.each(['2027-01-01', '2027-01-31', '2027-02-22', '2027-03-01', '2027-03-02'])('accepts moveInDate %s', (moveInDate) => {
     expect(stateSchema.safeParse({ ...validState, moveInDate }).success).toBe(true);
   });
 
-  it.each(['2027-01-31', '2027-03-02', '2027-02-30', 'tomorrow', ''])(
+  it.each(['2027-02-30', 'tomorrow', ''])(
     'rejects moveInDate %j',
     (moveInDate) => {
       expect(stateSchema.safeParse({ ...validState, moveInDate }).success).toBe(false);

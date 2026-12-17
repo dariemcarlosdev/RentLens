@@ -107,6 +107,35 @@ input[type="number"] {
   box-shadow: 0 0 0 3px rgb(36 87 255 / 0.14);
 }
 
+/* Native date input: custom calendar icon, whole field opens the picker */
+.date-field {
+  position: relative;
+  appearance: none;
+  -webkit-appearance: none;
+  font-variant-numeric: tabular-nums;
+  accent-color: var(--color-focus);
+  color-scheme: light;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23566070' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4.5' width='18' height='16' rx='2.5'/%3E%3Cpath d='M3 9.5h18M8 2.5v4M16 2.5v4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+}
+.date-field::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.date-field::-webkit-date-and-time-value {
+  text-align: left;
+}
+.date-field:focus-visible {
+  border-color: var(--color-focus);
+  box-shadow: 0 0 0 3px rgb(36 87 255 / 0.14);
+}
+
 .btn {
   border: 1px solid var(--color-line-strong);
   border-radius: 0.5rem;

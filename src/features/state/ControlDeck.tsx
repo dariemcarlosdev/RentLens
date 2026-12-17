@@ -128,11 +128,9 @@ export function ControlDeck({ state, onChange }: Props) {
           <input
             id={dateId}
             type="date"
-            min="2027-02-01"
-            max="2027-03-01"
             value={state.moveInDate}
             onChange={(e) => e.target.value && onChange({ moveInDate: e.target.value })}
-            className="field mt-1.5 h-11 w-full px-3 text-fg outline-none"
+            className="field date-field mt-1.5 h-11 w-full px-3 text-fg outline-none"
           />
           <p className="mt-1 text-xs text-muted">Febrero ya está pagado en {state.palmettoName}: cada día de traslape es renta doble.</p>
         </div>

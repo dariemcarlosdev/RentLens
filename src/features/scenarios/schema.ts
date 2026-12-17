@@ -11,7 +11,6 @@ import {
 import type { Baseline } from '@/features/settings/schema';
 import { MAX_NAME_LENGTH, money, sqft } from '@/shared/validation';
 
-const MOVE_IN_MIN = '2027-02-01';
 const MOVE_IN_MAX = '2027-03-01';
 const MAX_FREE_MONTHS = 24;
 const MAX_ROOMS = 6;
@@ -22,19 +21,18 @@ const leaseMonths = z
     message: `leaseMonths debe ser uno de ${ALLOWED_TERMS.join(', ')}`,
   });
 
-const moveInDate = z
-  .string()
-  .refine(
-    (date) => {
-      try {
-        getOverlapDays(date); // throws on malformed / impossible calendar dates
-      } catch {
-        return false;
-      }
-      return date >= MOVE_IN_MIN && date <= MOVE_IN_MAX;
-    },
-    { message: `moveInDate debe ser una fecha válida entre ${MOVE_IN_MIN} y ${MOVE_IN_MAX}` },
-  );
+// Any real calendar date; getOverlapDays clamps the overlap to 0..28 days.
+const moveInDate = z.string().refine(
+  (date) => {
+    try {
+      getOverlapDays(date); // throws on malformed / impossible calendar dates
+      return true;
+    } catch {
+      return false;
+    }
+  },
+  { message: 'moveInDate debe ser una fecha válida (YYYY-MM-DD)' },
+);
 
 /** Fields that define one what-if scenario (saved per scenario). */
 export const scenarioFieldsSchema = z.object({
