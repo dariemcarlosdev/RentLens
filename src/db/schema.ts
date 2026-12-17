@@ -5,6 +5,8 @@ const calculatorColumns = {
   propType: text('prop_type', { enum: ['complex', 'condo'] }).notNull(),
   leaseMonths: integer('lease_months').notNull(),
   moveInDate: text('move_in_date').notNull(), // YYYY-MM-DD
+  paysDoubleRent: boolean('pays_double_rent').notNull().default(true),
+  prorateEntryMonth: boolean('prorate_entry_month').notNull().default(true),
   baseRentUsd: doublePrecision('base_rent_usd').notNull(),
   freeMonths: doublePrecision('free_months').notNull(),
   addMonthlyFeesUsd: doublePrecision('add_monthly_fees_usd').notNull(),
@@ -34,6 +36,7 @@ export const calculatorState = pgTable('calculator_state', {
   palmettoUtilitiesUsd: doublePrecision('palmetto_utilities_usd').notNull().default(160),
   palmettoRefundUsd: doublePrecision('palmetto_refund_usd').notNull().default(1700),
   palmettoSqft: integer('palmetto_sqft').notNull().default(700),
+  palmettoLeaseEndDate: text('palmetto_lease_end_date').notNull().default('2027-03-01'), // YYYY-MM-DD
   palmettoName: text('palmetto_name').notNull().default('Palmetto Place'),
   ...calculatorColumns,
 });

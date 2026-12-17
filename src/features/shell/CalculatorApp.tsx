@@ -32,6 +32,7 @@ function withBaseline(
     palmettoRenewalUsd: current.palmettoRenewalUsd,
     palmettoUtilitiesUsd: current.palmettoUtilitiesUsd,
     palmettoRefundUsd: current.palmettoRefundUsd,
+    palmettoLeaseEndDate: current.palmettoLeaseEndDate,
     palmettoSqft: current.palmettoSqft,
     palmettoName: current.palmettoName,
   };
@@ -99,16 +100,17 @@ export function CalculatorApp() {
   const renewalUsd = state?.palmettoRenewalUsd;
   const utilitiesUsd = state?.palmettoUtilitiesUsd;
   const palmettoSqft = state?.palmettoSqft;
+  const leaseEndDate = state?.palmettoLeaseEndDate;
   const overlays = useMemo(
     () =>
-      renewalUsd === undefined || utilitiesUsd === undefined || palmettoSqft === undefined
+      renewalUsd === undefined || utilitiesUsd === undefined || palmettoSqft === undefined || leaseEndDate === undefined
         ? []
         : buildScenarioOverlays(
             scenarios,
-            { palmettoRenewalUsd: renewalUsd, palmettoUtilitiesUsd: utilitiesUsd, palmettoSqft },
+            { palmettoRenewalUsd: renewalUsd, palmettoUtilitiesUsd: utilitiesUsd, palmettoSqft, palmettoLeaseEndDate: leaseEndDate },
             activeId,
           ),
-    [scenarios, renewalUsd, utilitiesUsd, palmettoSqft, activeId],
+    [scenarios, renewalUsd, utilitiesUsd, palmettoSqft, leaseEndDate, activeId],
   );
 
   const patch = useCallback((change: Partial<CalculatorState>) => {
@@ -268,6 +270,7 @@ export function CalculatorApp() {
           palmettoRenewalUsd: state.palmettoRenewalUsd,
           palmettoUtilitiesUsd: state.palmettoUtilitiesUsd,
           palmettoRefundUsd: state.palmettoRefundUsd,
+          palmettoLeaseEndDate: state.palmettoLeaseEndDate,
           palmettoSqft: state.palmettoSqft,
           palmettoName: state.palmettoName,
         }}

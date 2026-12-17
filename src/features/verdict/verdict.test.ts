@@ -43,8 +43,8 @@ describe('getVerdict', () => {
   it('mentions double rent only when overlap days > 0', () => {
     const a = run({ baseRentUsd: 1500, moveInDate: '2027-03-01' });
     const b = run({ baseRentUsd: 1500, moveInDate: '2027-02-22' });
-    expect(getVerdict(a.result, a.input).detail).not.toContain('doble renta');
-    expect(getVerdict(b.result, b.input).detail).toContain('7d doble renta');
+    expect(getVerdict(a.result, a.input).detail).not.toContain('de traslape');
+    expect(getVerdict(b.result, b.input).detail).toContain('7d de traslape');
   });
 
   it('condo wording includes Move-in Fees', () => {

@@ -48,11 +48,51 @@ const PROP_INFO = {
   },
 } as const;
 
+function formatIsoDate(iso: string) {
+  const [year, month, day] = iso.split('-');
+  return `${day}/${month}/${year}`;
+}
+
+interface SwitchRowProps {
+  id: string;
+  label: string;
+  hint: string;
+  checked: boolean;
+  onToggle: () => void;
+}
+
+function SwitchRow({ id, label, hint, checked, onToggle }: SwitchRowProps) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-describedby={`${id}-hint`}
+      onClick={onToggle}
+      className="mt-3 flex w-full items-center justify-between gap-4 rounded-lg bg-surface-2 px-3 py-2.5 text-left"
+    >
+      <span className="min-w-0">
+        <span className="block text-sm font-medium">{label}</span>
+        <span id={`${id}-hint`} className="mt-0.5 block text-xs leading-snug text-muted">
+          {hint}
+        </span>
+      </span>
+      <span aria-hidden="true" className={`relative h-6 w-10 shrink-0 rounded-full transition-colors duration-150 ${checked ? 'bg-accent' : 'bg-line-strong'}`}>
+        <span className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-150 ${checked ? 'translate-x-4' : 'translate-x-0'}`} />
+      </span>
+    </button>
+  );
+}
+
 export function ControlDeck({ state, onChange }: Props) {
   const dateId = useId();
   const typeId = useId();
   const sqftId = useId();
-  const overlap = getOverlapDays(state.moveInDate);
+  const overlap = getOverlapDays(state.moveInDate, state.palmettoLeaseEndDate, {
+    paysDoubleRent: state.paysDoubleRent,
+    prorateEntryMonth: state.prorateEntryMonth,
+  });
+  const leaseEnd = formatIsoDate(state.palmettoLeaseEndDate);
   const perSqft = formatRentPerSqft(state.baseRentUsd, state.sqft);
   const palmettoPerSqft = formatRentPerSqft(state.palmettoRenewalUsd, state.palmettoSqft);
   const seg = (active: boolean) =>
@@ -122,7 +162,7 @@ export function ControlDeck({ state, onChange }: Props) {
               Fecha de entrada
             </label>
             <span aria-live="polite" className={`rounded-full px-2 py-0.5 text-xs font-medium ${overlap > 0 ? 'bg-marginal-wash text-marginal' : 'bg-yes-wash text-yes'}`}>
-              {overlap > 0 ? `${overlap}d doble` : '0d'}
+              {overlap > 0 ? `${overlap}d ${state.paysDoubleRent ? 'doble' : 'prorrata'}` : '0d'}
             </span>
           </div>
           <input
@@ -132,7 +172,28 @@ export function ControlDeck({ state, onChange }: Props) {
             onChange={(e) => e.target.value && onChange({ moveInDate: e.target.value })}
             className="field date-field mt-1.5 h-11 w-full px-3 text-fg outline-none"
           />
-          <p className="mt-1 text-xs text-muted">Febrero ya está pagado en {state.palmettoName}: cada día de traslape es renta doble.</p>
+          <SwitchRow
+            id={`${dateId}-double`}
+            label="Doble renta en el traslape"
+            checked={state.paysDoubleRent}
+            onToggle={() => onChange({ paysDoubleRent: !state.paysDoubleRent })}
+            hint={
+              state.paysDoubleRent
+                ? `${state.palmettoName} sigue cobrando hasta el ${leaseEnd}: cada día de traslape es renta doble.`
+                : 'Dejo mi unidad actual al entrar (mismo complejo): no hay renta doble.'
+            }
+          />
+          <SwitchRow
+            id={`${dateId}-prorate`}
+            label="Prorratear el mes de entrada"
+            checked={state.prorateEntryMonth}
+            onToggle={() => onChange({ prorateEntryMonth: !state.prorateEntryMonth })}
+            hint={
+              state.prorateEntryMonth
+                ? 'La nueva unidad cobra los días que faltan del mes de entrada.'
+                : 'La nueva unidad empieza a cobrar el día 1 del mes siguiente.'
+            }
+          />
         </div>
 
         <fieldset>

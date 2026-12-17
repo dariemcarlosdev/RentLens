@@ -37,10 +37,10 @@ function Stat({ label, children, tone }: { label: string; children: ReactNode; t
 
 /** Cross-scenario answer: which saved property wins. Secondary to VerdictHero, which judges the active one. */
 export function WinnerStrip({ scenarios, baseline, activeId, activeNet, dirty, onSelect }: WinnerStripProps) {
-  const { palmettoRenewalUsd, palmettoUtilitiesUsd, palmettoSqft } = baseline;
+  const { palmettoRenewalUsd, palmettoUtilitiesUsd, palmettoSqft, palmettoLeaseEndDate } = baseline;
   const state = useMemo(
-    () => getWinnerState(rankScenarios(scenarios, { palmettoRenewalUsd, palmettoUtilitiesUsd, palmettoSqft }), activeId),
-    [scenarios, palmettoRenewalUsd, palmettoUtilitiesUsd, palmettoSqft, activeId],
+    () => getWinnerState(rankScenarios(scenarios, { palmettoRenewalUsd, palmettoUtilitiesUsd, palmettoSqft, palmettoLeaseEndDate }), activeId),
+    [scenarios, palmettoRenewalUsd, palmettoUtilitiesUsd, palmettoSqft, palmettoLeaseEndDate, activeId],
   );
 
   if (state.kind === "hidden") return null;
@@ -49,20 +49,16 @@ export function WinnerStrip({ scenarios, baseline, activeId, activeNet, dirty, o
   const lead = state.kind === "other" ? state.winner.net - activeNet : 0;
 
   const title =
-    state.kind === "none"
-      ? "Ninguna propiedad compensa aún"
-      : state.kind === "tie"
-        ? `Empate técnico: ${state.leaders[0].scenario.name} y ${state.leaders[1].scenario.name}`
-        : state.kind === "active"
-          ? `${state.winner.scenario.name} es tu mejor opción`
-          : `Mejor opción: ${state.winner.scenario.name}`;
+    state.kind === "tie"
+      ? `Empate técnico: ${state.leaders[0].scenario.name} y ${state.leaders[1].scenario.name}`
+      : state.kind === "active"
+        ? `${state.winner.scenario.name} es tu mejor opción`
+        : `Mejor opción: ${state.winner.scenario.name}`;
 
   const note =
-    state.kind === "none"
-      ? `La más cercana: ${state.closest.scenario.name}, ${formatSignedUsd(state.closest.net)}/mes reales.`
-      : state.kind === "tie"
-        ? `Menos de ${formatUsd(MIN_LEAD_USD)}/mes los separa: ${formatSignedUsd(state.leaders[0].net)}/mes reales cada una.`
-        : null;
+    state.kind === "tie"
+      ? `Menos de ${formatUsd(MIN_LEAD_USD)}/mes los separa: ${formatSignedUsd(state.leaders[0].net)}/mes reales cada una.`
+      : null;
 
   return (
     <section
@@ -71,8 +67,8 @@ export function WinnerStrip({ scenarios, baseline, activeId, activeNet, dirty, o
     >
       <div className="min-w-0">
         <div className="flex items-start gap-2.5">
-          <span className={`mt-0.5 ${state.kind === "none" || state.kind === "tie" ? "text-muted" : "text-yes"}`}>
-            <StatusIcon ok={state.kind !== "none" && state.kind !== "tie"} />
+          <span className={`mt-0.5 ${state.kind === "tie" || (winner && !winner.compensates) ? "text-muted" : "text-yes"}`}>
+            <StatusIcon ok={state.kind !== "tie" && (!winner || winner.compensates)} />
           </span>
           <p className="font-display text-base font-semibold leading-snug tracking-tight [overflow-wrap:anywhere] sm:text-lg">
             {title}
@@ -103,6 +99,11 @@ export function WinnerStrip({ scenarios, baseline, activeId, activeNet, dirty, o
           </dl>
         ) : (
           <p className="mt-1.5 pl-[1.875rem] text-sm tabular-nums text-muted [overflow-wrap:anywhere]">{note}</p>
+        )}
+        {winner && !winner.compensates && (
+          <p className="mt-2 pl-[1.875rem] text-sm text-muted">
+            Mayor neto, pero no compensa: el equilibrio supera la mitad del plazo.
+          </p>
         )}
       </div>
       {state.kind === "other" && (

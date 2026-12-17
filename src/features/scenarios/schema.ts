@@ -2,8 +2,9 @@
 import { z } from 'zod';
 import {
   ALLOWED_TERMS,
-  getOverlapDays,
   getPalmettoTotal,
+  isValidIsoDate,
+  PALMETTO_LEASE_END,
   PALMETTO_REFUND,
   PALMETTO_RENEWAL,
   PALMETTO_UTILITIES,
@@ -12,7 +13,6 @@ import {
 import type { Baseline } from '@/features/settings/schema';
 import { MAX_NAME_LENGTH, money, sqft } from '@/shared/validation';
 
-const MOVE_IN_MAX = '2027-03-01';
 const MAX_FREE_MONTHS = 24;
 const MAX_ROOMS = 6;
 
@@ -22,24 +22,18 @@ const leaseMonths = z
     message: `leaseMonths debe ser uno de ${ALLOWED_TERMS.join(', ')}`,
   });
 
-// Any real calendar date; getOverlapDays clamps the overlap to 0..28 days.
-const moveInDate = z.string().refine(
-  (date) => {
-    try {
-      getOverlapDays(date); // throws on malformed / impossible calendar dates
-      return true;
-    } catch {
-      return false;
-    }
-  },
-  { message: 'moveInDate debe ser una fecha válida (YYYY-MM-DD)' },
-);
+// Any real calendar date; the overlap is counted up to the current lease end.
+const moveInDate = z.string().refine(isValidIsoDate, { message: 'moveInDate debe ser una fecha válida (YYYY-MM-DD)' });
 
 /** Fields that define one what-if scenario (saved per scenario). */
 export const scenarioFieldsSchema = z.object({
   propType: z.enum(['complex', 'condo']),
   leaseMonths,
   moveInDate,
+  // false = old unit stops billing at move-in (same-complex transfer): no double rent until lease end.
+  paysDoubleRent: z.boolean().default(true),
+  // false = the new unit starts billing on the 1st of the next month (no partial entry month).
+  prorateEntryMonth: z.boolean().default(true),
   baseRentUsd: money,
   freeMonths: z.number().finite().min(0).max(MAX_FREE_MONTHS),
   addMonthlyFeesUsd: money,
@@ -77,6 +71,7 @@ export function toCalculatorInput(state: ScenarioFields & Partial<Baseline>): Ca
     palmettoRenewalUsd = PALMETTO_RENEWAL,
     palmettoUtilitiesUsd = PALMETTO_UTILITIES,
     palmettoRefundUsd = PALMETTO_REFUND,
+    palmettoLeaseEndDate = PALMETTO_LEASE_END,
     sqft: _sqft,
     beds: _beds,
     baths: _baths,
@@ -90,6 +85,7 @@ export function toCalculatorInput(state: ScenarioFields & Partial<Baseline>): Ca
     rawFreeMonths: freeMonths,
     palmettoTotalUsd: getPalmettoTotal(palmettoRenewalUsd, palmettoUtilitiesUsd),
     palmettoRefundUsd,
+    palmettoLeaseEndDate,
   };
   delete input.id;
   delete input.name;
@@ -99,7 +95,9 @@ export function toCalculatorInput(state: ScenarioFields & Partial<Baseline>): Ca
 
 const SHARED_DEFAULTS = {
   propType: 'complex',
-  moveInDate: MOVE_IN_MAX,
+  moveInDate: PALMETTO_LEASE_END,
+  paysDoubleRent: true,
+  prorateEntryMonth: true,
   addMonthlyFeesUsd: 160,
   appFeeUsd: 99,
   adminFeeUsd: 250,

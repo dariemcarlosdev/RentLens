@@ -3,7 +3,7 @@ import { rankScenarios, getWinnerState, MIN_LEAD_USD, type RankedScenario, type 
 import { calculate, PALMETTO_RENEWAL, PALMETTO_UTILITIES } from '@/features/calculation/calculator';
 import { toCalculatorInput, type Scenario } from './schema';
 
-const baseline = { palmettoRenewalUsd: PALMETTO_RENEWAL, palmettoUtilitiesUsd: PALMETTO_UTILITIES, palmettoSqft: 700 };
+const baseline = { palmettoRenewalUsd: PALMETTO_RENEWAL, palmettoUtilitiesUsd: PALMETTO_UTILITIES, palmettoSqft: 700, palmettoLeaseEndDate: '2027-03-01' };
 
 const scenario = (id: string, baseRentUsd: number, over: Partial<Scenario> = {}): Scenario => ({
   id,
@@ -11,6 +11,7 @@ const scenario = (id: string, baseRentUsd: number, over: Partial<Scenario> = {})
   propType: 'complex',
   leaseMonths: 12,
   moveInDate: '2027-03-01',
+  paysDoubleRent: true, prorateEntryMonth: true,
   baseRentUsd,
   freeMonths: 0,
   addMonthlyFeesUsd: 160,
@@ -110,22 +111,19 @@ describe('getWinnerState', () => {
     expect(getWinnerState(ranking(row('a', 200, true), row('b', 120, true)), 'a').kind).toBe('active');
   });
 
-  it('picks the best property that compensates, even if a higher-net one does not', () => {
-    const state = getWinnerState(ranking(row('fast-net', 200, false), row('pays', 130, true), row('also', 110, true)), null);
-    expect(state.kind === 'other' && state.winner.scenario.id).toBe('pays');
+  it('picks the highest-net property even if it does not compensate (matches the dropdown "Mejor")', () => {
+    const state = getWinnerState(ranking(row('fast-net', 200, false), row('pays', 130, true)), null);
+    expect(state.kind === 'other' && state.winner.scenario.id).toBe('fast-net');
+    expect(state.kind === 'other' && state.winner.compensates).toBe(false);
   });
 
-  it('reports a tie when the top two compensating properties are within the threshold', () => {
-    const state = getWinnerState(ranking(row('a', 150, true), row('b', 150 - (MIN_LEAD_USD - 1), true)), 'a');
+  it('reports a tie when the top two properties are within the threshold', () => {
+    const state = getWinnerState(ranking(row('a', 150, true), row('b', 150 - (MIN_LEAD_USD - 1), false)), 'a');
     expect(state.kind === 'tie' && state.leaders.map((r) => r.scenario.id)).toEqual(['a', 'b']);
   });
 
-  it('is not a tie when a lower property does not compensate', () => {
-    expect(getWinnerState(ranking(row('a', 150, true), row('b', 149, false)), null).kind).toBe('other');
-  });
-
-  it('reports "none" with the highest-net property when nothing compensates', () => {
+  it('still names a winner when nothing compensates', () => {
     const state = getWinnerState(ranking(row('a', 40, false), row('b', -20, false)), 'b');
-    expect(state.kind === 'none' && state.closest.scenario.id).toBe('a');
+    expect(state.kind === 'other' && state.winner.scenario.id).toBe('a');
   });
 });

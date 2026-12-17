@@ -6,6 +6,8 @@ const validState = {
   propType: 'complex' as const,
   leaseMonths: 12,
   moveInDate: '2027-03-01',
+  paysDoubleRent: true,
+  prorateEntryMonth: true,
   baseRentUsd: 1715,
   freeMonths: 0,
   addMonthlyFeesUsd: 160,
@@ -126,5 +128,47 @@ describe('isReference', () => {
   it('flags the Ideal and Límite defaults as references, not Cortland', () => {
     const flags = Object.fromEntries(DEFAULT_SCENARIOS.map((s) => [s.id, s.isReference]));
     expect(flags).toEqual({ cortland_0321: false, limite_1715: true, ideal_1650: true });
+  });
+});
+
+describe('paysDoubleRent', () => {
+  const { paysDoubleRent: _omit, ...legacy } = validScenario;
+  void _omit;
+
+  it('defaults to true for payloads saved before the field existed', () => {
+    expect(scenarioSchema.parse(legacy).paysDoubleRent).toBe(true);
+  });
+
+  it('reaches the engine and removes the double rent until lease end when false', () => {
+    const moveIn = { ...validScenario, moveInDate: '2027-01-01' };
+    const paying = calculate(toCalculatorInput(scenarioSchema.parse({ ...moveIn, paysDoubleRent: true })));
+    const transfer = calculate(toCalculatorInput(scenarioSchema.parse({ ...moveIn, paysDoubleRent: false })));
+    expect(paying.overlapDays).toBe(59); // Jan 1 -> Mar 1, no longer capped at 28
+    expect(transfer.overlapDays).toBe(0);
+    expect(transfer.sunkCost).toBe(paying.sunkCost - paying.overlapCost);
+  });
+});
+
+describe('prorateEntryMonth and palmettoLeaseEndDate', () => {
+  const { prorateEntryMonth: _omit, ...legacy } = validScenario;
+  void _omit;
+  const dec26 = { ...validScenario, moveInDate: '2026-12-26' };
+
+  it('defaults proration to true for payloads saved before the field existed', () => {
+    expect(scenarioSchema.parse(legacy).prorateEntryMonth).toBe(true);
+  });
+
+  it('proration reaches the engine: 65 days vs 59 when billing starts the next month', () => {
+    const on = calculate(toCalculatorInput(scenarioSchema.parse({ ...dec26, prorateEntryMonth: true })));
+    const off = calculate(toCalculatorInput(scenarioSchema.parse({ ...dec26, prorateEntryMonth: false })));
+    expect(on.overlapDays).toBe(65);
+    expect(off.overlapDays).toBe(59);
+  });
+
+  it('the baseline lease end reaches the engine and defaults to 2027-03-01', () => {
+    const fields = scenarioSchema.parse(dec26);
+    expect(toCalculatorInput(fields).palmettoLeaseEndDate).toBe('2027-03-01');
+    const early = calculate(toCalculatorInput({ ...fields, palmettoLeaseEndDate: '2027-01-31' }));
+    expect(early.overlapDays).toBe(36);
   });
 });

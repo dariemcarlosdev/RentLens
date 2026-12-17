@@ -49,26 +49,18 @@ export function rankScenarios(scenarios: Scenario[], baseline: PriceBaseline): R
 
 export type WinnerState =
   | { kind: 'hidden' }
-  /** No saved property pays off; `closest` is the one with the highest monthly net. */
-  | { kind: 'none'; closest: RankedScenario }
-  /** The top two properties that pay off are within MIN_LEAD_USD of each other. */
+  /** The top two properties are within MIN_LEAD_USD of each other. */
   | { kind: 'tie'; leaders: [RankedScenario, RankedScenario] }
   | { kind: 'active'; winner: RankedScenario }
   | { kind: 'other'; winner: RankedScenario };
 
 /**
- * What the best-scenario strip should say. The winner is the best-net property that actually
- * compensates (a higher-net one can still fail the break-even rule), so it can differ from the
- * dropdown's "Mejor" badge, which ranks by net alone.
+ * What the best-scenario strip should say. Same metric as the dropdown's "Mejor" badge: highest
+ * real monthly net. `winner.compensates` tells the UI whether it also clears the break-even rule.
  */
 export function getWinnerState(ranking: Ranking, activeId: string | null): WinnerState {
-  const { properties } = ranking;
-  if (properties.length < 2) return { kind: 'hidden' };
-
-  const paying = properties.filter((row) => row.compensates);
-  if (paying.length === 0) return { kind: 'none', closest: properties[0] };
-
-  const [winner, runnerUp] = paying;
-  if (runnerUp && winner.net - runnerUp.net < MIN_LEAD_USD) return { kind: 'tie', leaders: [winner, runnerUp] };
+  const [winner, runnerUp] = ranking.properties;
+  if (!winner || !runnerUp) return { kind: 'hidden' };
+  if (winner.net - runnerUp.net < MIN_LEAD_USD) return { kind: 'tie', leaders: [winner, runnerUp] };
   return winner.scenario.id === activeId ? { kind: 'active', winner } : { kind: 'other', winner };
 }

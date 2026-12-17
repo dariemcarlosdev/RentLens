@@ -19,7 +19,7 @@ export function getVerdict(
   const { sunkCost, netTerm, netMonthlyReal, beMonth, overlapDays, compensates } = result;
   const sunkDesc =
     (propType === 'condo' ? 'mudanza + Application y Move-in Fees' : 'mudanza + Application Fees (Non-Refundable)') +
-    (overlapDays > 0 ? ` + ${overlapDays}d doble renta feb` : '');
+    (overlapDays > 0 ? ` + ${overlapDays}d de traslape` : '');
   const sunk = formatUsd(sunkCost);
   const palmetto = formatUsd(palmettoTotalUsd);
 

@@ -43,7 +43,7 @@ export function AboutRentLens({ baselineName }: Props) {
           </p>
           <p className="mt-4 max-w-prose text-base leading-relaxed text-muted text-pretty">
             Renovar casi siempre parece más barato, hasta que sumas el doble
-            pago de febrero, los depósitos, las cuotas y la mudanza misma.
+            pago del traslape, los depósitos, las cuotas y la mudanza misma.
             RentLens junta todo en una sola cuenta para que compares
             {baselineName ? ` ${baselineName}` : " tu renta actual"} contra
             cualquier complejo o condominio de Kendall / West Kendall, FL, sin

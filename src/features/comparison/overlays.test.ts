@@ -3,7 +3,7 @@ import { buildScenarioOverlays, rankProperties } from '@/features/comparison/ove
 import { calculate, PALMETTO_RENEWAL, PALMETTO_UTILITIES, PALMETTO_TOTAL } from '@/features/calculation/calculator';
 import { toCalculatorInput, type Scenario } from '@/features/scenarios/schema';
 
-const baseline = { palmettoRenewalUsd: PALMETTO_RENEWAL, palmettoUtilitiesUsd: PALMETTO_UTILITIES, palmettoSqft: 700 };
+const baseline = { palmettoRenewalUsd: PALMETTO_RENEWAL, palmettoUtilitiesUsd: PALMETTO_UTILITIES, palmettoSqft: 700, palmettoLeaseEndDate: '2027-03-01' };
 
 const scenario = (over: Partial<Scenario> = {}): Scenario => ({
   id: 'a',
@@ -11,6 +11,7 @@ const scenario = (over: Partial<Scenario> = {}): Scenario => ({
   propType: 'complex',
   leaseMonths: 12,
   moveInDate: '2027-03-01',
+  paysDoubleRent: true, prorateEntryMonth: true,
   baseRentUsd: 1650,
   freeMonths: 1,
   addMonthlyFeesUsd: 160,
@@ -46,7 +47,7 @@ describe('buildScenarioOverlays', () => {
   });
 
   it('carries the engine monthly net so pickers can rank by it', () => {
-    const custom = { palmettoRenewalUsd: 2000, palmettoUtilitiesUsd: 200, palmettoSqft: 700 };
+    const custom = { palmettoRenewalUsd: 2000, palmettoUtilitiesUsd: 200, palmettoSqft: 700, palmettoLeaseEndDate: '2027-03-01' };
     const [overlay] = buildScenarioOverlays([scenario({ leaseMonths: 16 })], custom, null);
     expect(overlay.netMonthlyUsd).toBe(calculate(toCalculatorInput({ ...scenario({ leaseMonths: 16 }), ...custom })).netMonthlyReal);
   });
@@ -57,7 +58,7 @@ describe('buildScenarioOverlays', () => {
   });
 
   it('uses the current Palmetto baseline, not the default', () => {
-    const custom = { palmettoRenewalUsd: 2000, palmettoUtilitiesUsd: 200, palmettoSqft: 700 };
+    const custom = { palmettoRenewalUsd: 2000, palmettoUtilitiesUsd: 200, palmettoSqft: 700, palmettoLeaseEndDate: '2027-03-01' };
     const [overlay] = buildScenarioOverlays([scenario()], custom, null);
     const result = calculate(toCalculatorInput({ ...scenario(), ...custom }));
     expect(overlay.savings[12]).toBe(Math.round(2200 * 12) - Math.round(result.sunkCost + result.newAllIn * 12));

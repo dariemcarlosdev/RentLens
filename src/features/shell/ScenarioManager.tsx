@@ -69,14 +69,14 @@ export function ScenarioManager({ scenarios, activeId, state, busy, onSelect, on
   const panelRef = useRef<HTMLDivElement>(null);
   const saveRef = useRef<HTMLButtonElement>(null);
 
-  const { palmettoRenewalUsd, palmettoUtilitiesUsd, palmettoSqft } = state;
+  const { palmettoRenewalUsd, palmettoUtilitiesUsd, palmettoSqft, palmettoLeaseEndDate } = state;
   const active = scenarios.find((s) => s.id === activeId) ?? null;
   const dirty = active !== null && !sameState(state, active);
 
   // Depends only on saved scenarios + the global baseline, so rows never reshuffle while editing on-screen values.
   const ranking = useMemo(
-    () => rankScenarios(scenarios, { palmettoRenewalUsd, palmettoUtilitiesUsd, palmettoSqft }),
-    [scenarios, palmettoRenewalUsd, palmettoUtilitiesUsd, palmettoSqft],
+    () => rankScenarios(scenarios, { palmettoRenewalUsd, palmettoUtilitiesUsd, palmettoSqft, palmettoLeaseEndDate }),
+    [scenarios, palmettoRenewalUsd, palmettoUtilitiesUsd, palmettoSqft, palmettoLeaseEndDate],
   );
   const sections = [
     { key: 'properties', label: 'Propiedades', rows: ranking.properties },

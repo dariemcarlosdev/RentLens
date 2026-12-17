@@ -23,6 +23,9 @@ const build = (overrides: Partial<CalculatorInput> = {}): CalculatorInput => ({
   moveInFeesUsd: 0,
   physicalMoveUsd: 0,
   moveInDate: '2027-03-01',
+  paysDoubleRent: true,
+  prorateEntryMonth: true,
+  palmettoLeaseEndDate: '2027-03-01',
   palmettoTotalUsd: PALMETTO_TOTAL,
   palmettoRefundUsd: PALMETTO_REFUND,
   ...overrides,
@@ -123,9 +126,15 @@ describe('February overlap (moveInDate)', () => {
     expect(getOverlapDays(date)).toBe(days);
   });
 
-  it('clamps dates outside the allowed range to 0..28', () => {
-    expect(getOverlapDays('2027-01-15')).toBe(28);
+  it('counts every day up to the lease end (no 28-day cap) and never goes negative', () => {
+    expect(getOverlapDays('2027-01-15')).toBe(45);
+    expect(getOverlapDays('2026-12-26')).toBe(65);
     expect(getOverlapDays('2027-04-01')).toBe(0);
+  });
+
+  it('counts up to a custom lease end date', () => {
+    expect(getOverlapDays('2027-01-01', '2027-02-01')).toBe(31);
+    expect(getOverlapDays('2027-02-10', '2027-02-01')).toBe(0);
   });
 
   it('throws on a malformed date', () => {
@@ -151,6 +160,18 @@ describe('February overlap (moveInDate)', () => {
     const overlap = calculate(build({ moveInDate: '2027-02-15' }));
     expect(overlap.sunkCost - base.sunkCost).toBe(overlap.overlapCost);
     expect(overlap.monthlyDiff).toBe(base.monthlyDiff);
+  });
+
+  it('charges no overlap when paysDoubleRent is false (same-complex transfer)', () => {
+    const r = calculate(build({ moveInDate: '2027-01-01', paysDoubleRent: false }));
+    expect(r.overlapDays).toBe(0);
+    expect(r.overlapCost).toBe(0);
+    expect(r.sunkCost).toBe(calculate(build({ moveInDate: '2027-03-01' })).sunkCost);
+  });
+
+  it('defaults to charging overlap', () => {
+    expect(DEFAULT_INPUT.paysDoubleRent).toBe(true);
+    expect(calculate(build({ moveInDate: '2027-02-15' })).overlapDays).toBe(14);
   });
 });
 
@@ -226,5 +247,45 @@ describe('editable Palmetto baseline', () => {
     const base = calculate(build({ baseRentUsd: 1800 }));
     const custom = calculate(build({ baseRentUsd: 1800, palmettoTotalUsd: PALMETTO_TOTAL + 100 }));
     expect(custom.monthlyDiff - base.monthlyDiff).toBeCloseTo(100, 6);
+  });
+});
+
+describe('entry-month proration (prorateEntryMonth)', () => {
+  const dec26 = '2026-12-26';
+
+  it('old unit keeps billing: prorated entry bills from move-in to lease end', () => {
+    expect(getOverlapDays(dec26, '2027-03-01', { paysDoubleRent: true, prorateEntryMonth: true })).toBe(65);
+  });
+
+  it('old unit keeps billing: without proration the new unit starts on the 1st of next month', () => {
+    expect(getOverlapDays(dec26, '2027-03-01', { paysDoubleRent: true, prorateEntryMonth: false })).toBe(59);
+  });
+
+  it('same-complex transfer: only the prorated stub of the entry month is double (Dec 26-31 = 6d)', () => {
+    expect(getOverlapDays(dec26, '2027-03-01', { paysDoubleRent: false, prorateEntryMonth: true })).toBe(6);
+  });
+
+  it('same-complex transfer without proration pays no double rent at all', () => {
+    expect(getOverlapDays(dec26, '2027-03-01', { paysDoubleRent: false, prorateEntryMonth: false })).toBe(0);
+  });
+
+  it('moving in on the 1st is a full month, not a stub', () => {
+    expect(getOverlapDays('2027-01-01', '2027-03-01', { paysDoubleRent: false, prorateEntryMonth: true })).toBe(0);
+    expect(getOverlapDays('2027-01-01', '2027-03-01', { paysDoubleRent: true, prorateEntryMonth: false })).toBe(59);
+  });
+
+  it('stub never exceeds the days left until lease end', () => {
+    expect(getOverlapDays('2027-02-15', '2027-02-20', { paysDoubleRent: false, prorateEntryMonth: true })).toBe(5);
+  });
+
+  it('feeds sunk cost through calculate: Dec 26 transfer prices only the 6-day stub', () => {
+    const r = calculate(build({ moveInDate: dec26, paysDoubleRent: false, baseRentUsd: 2800 }));
+    expect(r.overlapDays).toBe(6);
+    expect(r.overlapCost).toBe(Math.round((2800 / 28) * 6));
+  });
+
+  it('defaults prorate on and lease end 2027-03-01', () => {
+    expect(DEFAULT_INPUT.prorateEntryMonth).toBe(true);
+    expect(DEFAULT_INPUT.palmettoLeaseEndDate).toBe('2027-03-01');
   });
 });

@@ -400,7 +400,7 @@ export function CostChart({ result, leaseMonths, palmettoTotalUsd, baselineName,
             label="Mudarse acumulado"
             align="left-0"
             lead="Lo que habrás gastado hasta este mes si te mudas."
-            detail={`${formatUsd(result.sunkCost)} de gasto inicial que no se devuelve (fees, mudanza y doble renta de febrero) + ${formatUsd(result.newAllIn)} al mes × ${month}. Los depósitos se devuelven y no cuentan.`}
+            detail={`${formatUsd(result.sunkCost)} de gasto inicial que no se devuelve (fees, mudanza y renta del traslape) + ${formatUsd(result.newAllIn)} al mes × ${month}. Los depósitos se devuelven y no cuentan.`}
           />
           <dd className="mt-0.5 font-medium tabular-nums">{formatUsd(series.move[month])}</dd>
         </div>

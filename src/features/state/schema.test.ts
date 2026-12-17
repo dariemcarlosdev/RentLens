@@ -97,6 +97,15 @@ describe('Palmetto baseline in state', () => {
     expect(stateSchema.safeParse({ ...validState, palmettoRefundUsd: -1 }).success).toBe(false);
   });
 
+  it('defaults the current lease end to 2027-03-01 and accepts another valid date', () => {
+    expect(stateSchema.parse(validState).palmettoLeaseEndDate).toBe('2027-03-01');
+    expect(stateSchema.parse({ ...validState, palmettoLeaseEndDate: '2027-04-15' }).palmettoLeaseEndDate).toBe('2027-04-15');
+  });
+
+  it.each(['2027-02-30', 'nope', ''])('rejects lease end %j', (palmettoLeaseEndDate) => {
+    expect(stateSchema.safeParse({ ...validState, palmettoLeaseEndDate }).success).toBe(false);
+  });
+
   it('first-run default is the 12-month term', () => {
     expect(DEFAULT_STATE.leaseMonths).toBe(12);
   });

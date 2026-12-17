@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import {
   DEFAULT_PROPERTY_NAME,
   getPalmettoTotal,
+  PALMETTO_LEASE_END,
   PALMETTO_REFUND,
   PALMETTO_RENEWAL,
   PALMETTO_UTILITIES,
@@ -56,7 +57,8 @@ interface FormProps {
 function SettingsForm({ titleId, baseline, onChange, onClose }: FormProps) {
   const nameId = useId();
   const errorId = useId();
-  const { palmettoName, palmettoRenewalUsd, palmettoUtilitiesUsd, palmettoRefundUsd } = baseline;
+  const leaseEndId = useId();
+  const { palmettoName, palmettoRenewalUsd, palmettoUtilitiesUsd, palmettoRefundUsd, palmettoLeaseEndDate } = baseline;
   // The draft may be momentarily invalid (empty); only valid names reach the saved state.
   const [draft, setDraft] = useState(palmettoName);
   const nameMissing = draft.trim().length === 0;
@@ -65,7 +67,8 @@ function SettingsForm({ titleId, baseline, onChange, onClose }: FormProps) {
     palmettoName === DEFAULT_PROPERTY_NAME &&
     palmettoRenewalUsd === PALMETTO_RENEWAL &&
     palmettoUtilitiesUsd === PALMETTO_UTILITIES &&
-    palmettoRefundUsd === PALMETTO_REFUND;
+    palmettoRefundUsd === PALMETTO_REFUND &&
+    palmettoLeaseEndDate === PALMETTO_LEASE_END;
 
   function editName(value: string) {
     setDraft(value);
@@ -80,6 +83,7 @@ function SettingsForm({ titleId, baseline, onChange, onClose }: FormProps) {
       palmettoRenewalUsd: PALMETTO_RENEWAL,
       palmettoUtilitiesUsd: PALMETTO_UTILITIES,
       palmettoRefundUsd: PALMETTO_REFUND,
+      palmettoLeaseEndDate: PALMETTO_LEASE_END,
     });
   }
 
@@ -159,6 +163,21 @@ function SettingsForm({ titleId, baseline, onChange, onClose }: FormProps) {
           value={palmettoRefundUsd}
           onChange={(v) => onChange({ palmettoRefundUsd: v })}
         />
+        <div>
+          <div className="flex items-baseline justify-between gap-3">
+            <label htmlFor={leaseEndId} className="text-[13px] font-medium text-fg">
+              Fin del contrato actual
+            </label>
+            <span className="text-xs text-muted">hasta aquí cuenta la doble renta</span>
+          </div>
+          <input
+            id={leaseEndId}
+            type="date"
+            value={palmettoLeaseEndDate}
+            onChange={(e) => e.target.value && onChange({ palmettoLeaseEndDate: e.target.value })}
+            className="field date-field mt-1.5 h-11 w-full px-3 text-fg outline-none"
+          />
+        </div>
         <Stepper
           label="Tamaño"
           hint="sqft"

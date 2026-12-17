@@ -32,7 +32,7 @@ export function ReceiptPanel({ result, input, baselineName }: { result: Calculat
       <dl className="mt-1">
         <Row label={condo ? 'Fees (app + admin + HOA)' : 'Fees (app + admin)'} value={formatUsd(result.entryFees)} />
         <Row label="Mudanza física" value={formatUsd(input.physicalMoveUsd)} />
-        {result.overlapDays > 0 && <Row label={`Doble renta (${result.overlapDays}d feb)`} value={formatUsd(result.overlapCost)} />}
+        {result.overlapDays > 0 && <Row label={`Traslape de renta (${result.overlapDays}d)`} value={formatUsd(result.overlapCost)} />}
         <Row label="Total no reembolsable" value={formatUsd(result.sunkCost)} strong />
       </dl>
 
