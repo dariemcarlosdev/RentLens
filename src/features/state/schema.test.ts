@@ -106,3 +106,29 @@ describe('Palmetto baseline in state', () => {
   });
 });
 
+describe('unit details (sqft, beds, baths) in state', () => {
+  it('defaults when absent: sqft null, 1 bed, 1 bath, Palmetto 700 sqft', () => {
+    const parsed = stateSchema.parse(validState);
+    expect(parsed).toMatchObject({ sqft: null, beds: 1, baths: 1, palmettoSqft: 700 });
+  });
+
+  it.each([0, -5, 650.5, 5001, '650'])('rejects sqft %j', (sqft) => {
+    expect(stateSchema.safeParse({ ...validState, sqft }).success).toBe(false);
+  });
+
+  it.each([{ beds: -1 }, { beds: 1.5 }, { beds: 7 }, { baths: 0 }, { baths: 1.25 }, { baths: 7 }])(
+    'rejects %j',
+    (patch) => {
+      expect(stateSchema.safeParse({ ...validState, ...patch }).success).toBe(false);
+    },
+  );
+
+  it('rejects palmettoSqft below 1', () => {
+    expect(stateSchema.safeParse({ ...validState, palmettoSqft: 0 }).success).toBe(false);
+  });
+
+  it('isReference is not part of the calculator state', () => {
+    expect(stateSchema.shape).not.toHaveProperty('isReference');
+  });
+});
+

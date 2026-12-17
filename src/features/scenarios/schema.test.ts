@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import { DEFAULT_SCENARIOS, scenarioSchema, toCalculatorInput } from './schema';
-import { stateSchema } from '@/features/state/schema';
 import { calculate } from '@/features/calculation/calculator';
 
 const validState = {
@@ -39,29 +38,9 @@ describe('scenarioSchema', () => {
 });
 
 describe('unit details (sqft, beds, baths)', () => {
-  it('defaults when absent: sqft null, 1 bed, 1 bath, Palmetto 700 sqft', () => {
-    const parsed = stateSchema.parse(validState);
-    expect(parsed).toMatchObject({ sqft: null, beds: 1, baths: 1, palmettoSqft: 700 });
-  });
-
   it('accepts a real unit and keeps it through scenarioSchema', () => {
     const parsed = scenarioSchema.parse({ ...validScenario, sqft: 650, beds: 2, baths: 1.5 });
     expect(parsed).toMatchObject({ sqft: 650, beds: 2, baths: 1.5 });
-  });
-
-  it.each([0, -5, 650.5, 5001, '650'])('rejects sqft %j', (sqft) => {
-    expect(stateSchema.safeParse({ ...validState, sqft }).success).toBe(false);
-  });
-
-  it.each([{ beds: -1 }, { beds: 1.5 }, { beds: 7 }, { baths: 0 }, { baths: 1.25 }, { baths: 7 }])(
-    'rejects %j',
-    (patch) => {
-      expect(stateSchema.safeParse({ ...validState, ...patch }).success).toBe(false);
-    },
-  );
-
-  it('rejects palmettoSqft below 1', () => {
-    expect(stateSchema.safeParse({ ...validState, palmettoSqft: 0 }).success).toBe(false);
   });
 
   it('never leaks into the engine input', () => {
@@ -120,8 +99,7 @@ describe('isReference', () => {
     expect(scenarioSchema.safeParse({ ...validScenario, isReference: 'yes' }).success).toBe(false);
   });
 
-  it('is not part of the calculator state and never reaches the engine', () => {
-    expect(stateSchema.shape).not.toHaveProperty('isReference');
+  it('never reaches the engine', () => {
     expect(toCalculatorInput({ ...scenarioSchema.parse({ ...validScenario, isReference: true }) })).not.toHaveProperty('isReference');
   });
 
