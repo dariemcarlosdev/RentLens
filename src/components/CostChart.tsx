@@ -64,7 +64,7 @@ function ReadoutTerm({ id, label, lead, detail, align }: { id: string; label: Re
         type="button"
         aria-describedby={id}
         onClick={() => setOpen((value) => !value)}
-        className="flex items-center gap-2 text-left underline decoration-muted/60 decoration-dotted underline-offset-4 transition-colors hover:text-fg focus-visible:text-fg"
+        className="-my-2 flex items-center gap-2 py-2 text-left underline decoration-muted/60 decoration-dotted underline-offset-4 transition-colors hover:text-fg focus-visible:text-fg"
       >
         {label}
       </button>
@@ -84,8 +84,22 @@ function ReadoutTerm({ id, label, lead, detail, align }: { id: string; label: Re
   );
 }
 
+/** True below Tailwind's `sm` breakpoint; the canvas needs it because padding and fonts are drawn in JS. */
+function useCompact() {
+  const [compact, setCompact] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia('(max-width: 639px)');
+    const sync = () => setCompact(query.matches);
+    sync();
+    query.addEventListener('change', sync);
+    return () => query.removeEventListener('change', sync);
+  }, []);
+  return compact;
+}
+
 export function CostChart({ result, leaseMonths, palmettoTotalUsd, tier, overlays = [] }: Props) {
   const [mode, setMode] = useState<Mode>('savings');
+  const compact = useCompact();
   const [hoverMonth, setHoverMonth] = useState<number | null>(null);
   // Every visit starts with nothing selected; comparing is opt-in. Survives the mode toggle (state stays mounted).
   const [picks, setPicks] = useState<Record<string, number>>({});
@@ -159,7 +173,7 @@ export function CostChart({ result, leaseMonths, palmettoTotalUsd, tier, overlay
       parsing: false,
       interaction: { mode: 'nearest', axis: 'x', intersect: false },
       animation: reduceMotion ? false : { duration: 250 },
-      layout: { padding: { right: 68, top: 6 } },
+      layout: { padding: { right: 10, left: compact ? 6 : 0, top: mode === 'cost' ? 30 : 6 } },
       onHover: (_event, elements) => setHoverMonth(elements.length ? elements[0].index : null),
       plugins: { legend: { display: false }, tooltip: { enabled: false } },
       scales: {
@@ -169,7 +183,8 @@ export function CostChart({ result, leaseMonths, palmettoTotalUsd, tier, overlay
           max: xMax,
           grid: { display: false },
           border: { color: GRID },
-          ticks: { color: MUTED, stepSize: 2, callback: (v) => `M${v}` },
+          // Hide the tick that would sit right next to the last month (M12 beside M13).
+          ticks: { color: MUTED, stepSize: 2, callback: (v) => (Number(v) !== xMax && xMax - Number(v) < 2 ? '' : `M${v}`) },
         },
         y: {
           grace: mode === 'savings' ? '14%' : 0,
@@ -221,26 +236,42 @@ export function CostChart({ result, leaseMonths, palmettoTotalUsd, tier, overlay
         // Lines climb to the right, so the right end of the zero line is the empty corner.
         if (mode === 'savings') text('Renovar = $0', area.right - 4, y.getPixelForValue(0) - 10, MUTED, 'right', 500);
 
+        // End values sit above the line end, right-aligned to it, so the plot can use the full width.
+        // Rising lines get the label above (empty side); falling ones below.
         const last = series.labels.length - 1;
-        const endX = x.getPixelForValue(leaseMonths) + 8;
-        const ends: { px: number; py: number; text: string; color: string; weight: number }[] = [];
+        const LABEL_OFFSET_PX = 14;
+        const ends: { px: number; py: number; text: string; color: string; weight: number; above: boolean }[] = [];
+        const endOf = (values: number[], month: number, label: string, color: string, weight: number) => {
+          const falling = month > 0 && values[month] < values[month - 1];
+          ends.push({ px: x.getPixelForValue(month), py: y.getPixelForValue(values[month]) + (falling ? LABEL_OFFSET_PX : -LABEL_OFFSET_PX), text: label, color, weight, above: !falling });
+        };
         if (mode === 'savings') {
-          ends.push({ px: endX, py: y.getPixelForValue(series.savings[last]), text: formatSignedUsd(series.savings[last]), color: shown.length > 0 ? INK : series.savings[last] >= 0 ? YES : NO, weight: 700 });
+          endOf(series.savings, last, formatSignedUsd(series.savings[last]), shown.length > 0 ? INK : series.savings[last] >= 0 ? YES : NO, 700);
           for (const overlay of shown) {
-            const value = overlay.savings[overlay.leaseMonths];
-            ends.push({ px: x.getPixelForValue(overlay.leaseMonths) + 8, py: y.getPixelForValue(value), text: formatSignedUsd(value), color: overlay.style.color, weight: 600 });
+            endOf(overlay.savings, overlay.leaseMonths, formatSignedUsd(overlay.savings[overlay.leaseMonths]), overlay.style.color, 600);
           }
           text(formatSignedUsd(series.savings[0]), x.getPixelForValue(0) + 8, y.getPixelForValue(series.savings[0]) + 16, NO, 'left', 700);
         } else {
-          ends.push({ px: endX, py: y.getPixelForValue(series.stay[last]), text: 'Renovar', color: MUTED, weight: 600 });
-          ends.push({ px: endX, py: y.getPixelForValue(series.move[last]), text: 'Mudarse', color: moveColor, weight: 700 });
+          // Two near-parallel rising lines: below them the labels would cross the lines, so stack both above.
+          // The upper line's label sits closest; colour and dash tell the two apart.
+          const edge = x.getPixelForValue(last);
+          const stayAbove = series.stay[last] >= series.move[last];
+          const topY = y.getPixelForValue(Math.max(series.stay[last], series.move[last])) - LABEL_OFFSET_PX;
+          const stay = { px: edge, text: 'Renovar', color: MUTED, weight: 600, above: true };
+          const move = { px: edge, text: 'Mudarse', color: moveColor, weight: 700, above: true };
+          ends.push({ ...(stayAbove ? stay : move), py: topY }, { ...(stayAbove ? move : stay), py: topY - MIN_LABEL_GAP_PX });
         }
-        // End values often sit within a few pixels of each other: keep direct labels readable.
-        ends.sort((a, b) => a.py - b.py);
-        for (let i = 1; i < ends.length; i++) {
-          ends[i].py = Math.max(ends[i].py, ends[i - 1].py + MIN_LABEL_GAP_PX);
-        }
-        for (const end of ends) text(end.text, end.px, end.py, end.color, 'left', end.weight);
+        // End values often sit within a few pixels of each other. Labels above the lines stack upward and
+        // labels below stack downward, so a collision never pushes a label onto the lines it names.
+        const settle = (group: typeof ends, direction: 1 | -1) => {
+          group.sort((a, b) => direction * (a.py - b.py));
+          for (let i = 1; i < group.length; i++) {
+            group[i].py = direction === 1 ? Math.max(group[i].py, group[i - 1].py + MIN_LABEL_GAP_PX) : Math.min(group[i].py, group[i - 1].py - MIN_LABEL_GAP_PX);
+          }
+        };
+        settle(ends.filter((end) => !end.above), 1);
+        settle(ends.filter((end) => end.above).sort((a, b) => b.py - a.py), -1);
+        for (const end of ends) text(end.text, end.px, Math.max(end.py, 8), end.color, 'right', end.weight);
 
         if (hasBreakEven) {
           const bx = x.getPixelForValue(beMonth);
@@ -254,7 +285,11 @@ export function CostChart({ result, leaseMonths, palmettoTotalUsd, tier, overlay
           ctx.fillStyle = BRASS;
           ctx.fill();
           // Lines climb to the right, so the quadrant below-right of the dot is always empty.
-          text(`Equilibrio · mes ${formatMonth(beMonth)}`, bx + 8, by + 16, BRASS_INK, 'left', 700);
+          const label = `Equilibrio · mes ${formatMonth(beMonth)}`;
+          ctx.font = `700 12px ${family}`;
+          // Late break-even sits near the right edge: flip the label to the left so it is not clipped.
+          const fits = bx + 8 + ctx.measureText(label).width <= chart.width;
+          text(label, fits ? bx + 8 : bx - 8, by + 16, BRASS_INK, fits ? 'left' : 'right', 700);
         }
 
         const active = chart.getActiveElements();
@@ -281,7 +316,7 @@ export function CostChart({ result, leaseMonths, palmettoTotalUsd, tier, overlay
     };
 
     return { data: { datasets }, options, plugin };
-  }, [mode, series, shown, xMax, leaseMonths, beMonth, hasBreakEven, palmettoTotalUsd, moveColor]);
+  }, [mode, series, shown, xMax, leaseMonths, beMonth, hasBreakEven, palmettoTotalUsd, moveColor, compact]);
 
   const month = Math.min(hoverMonth ?? leaseMonths, leaseMonths);
   const saved = series.savings[month];
@@ -314,7 +349,7 @@ export function CostChart({ result, leaseMonths, palmettoTotalUsd, tier, overlay
               type="button"
               aria-pressed={mode === m.id}
               onClick={() => setMode(m.id)}
-              className={`min-h-10 rounded-md px-3 text-sm font-medium transition-colors ${
+              className={`min-h-11 rounded-md px-3 text-sm font-medium transition-colors ${
                 mode === m.id ? 'bg-fg text-white' : 'text-muted hover:text-fg'
               }`}
             >
@@ -389,7 +424,7 @@ export function CostChart({ result, leaseMonths, palmettoTotalUsd, tier, overlay
 
       {mode === 'cost' && <PropertyTotals overlays={overlays} />}
 
-      <div className="mt-3 h-[220px] min-h-[220px] touch-pan-y sm:h-[280px] sm:min-h-[280px]" role="img" aria-label={summary}>
+      <div className="-mx-3 mt-3 h-[260px] min-h-[260px] touch-pan-y sm:mx-0 sm:h-[280px] sm:min-h-[280px]" role="img" aria-label={summary}>
         <Line key={`${mode}:${shown.map((o) => o.id).join()}`} data={data} options={options} plugins={[plugin]} />
       </div>
       {note && <p className="mt-2 text-[13px] text-muted">{note}</p>}
