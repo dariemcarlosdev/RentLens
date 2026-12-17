@@ -18,6 +18,10 @@ export const metadata: Metadata = {
   description:
     "¿Renovar en Palmetto Place o mudarte? Compara el costo real en dólares.",
   manifest: "/manifest.json",
+  icons: {
+    icon: { url: "/icon.svg", type: "image/svg+xml" },
+    apple: "/apple-icon",
+  },
   appleWebApp: { capable: true, title: "RentLens", statusBarStyle: "default" },
 };
 
