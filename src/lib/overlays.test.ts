@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildScenarioOverlays } from './overlays';
+import { buildScenarioOverlays, rankProperties } from './overlays';
 import { calculate, PALMETTO_RENEWAL, PALMETTO_UTILITIES, PALMETTO_TOTAL } from './calculator';
 import { toCalculatorInput, type Scenario } from './schemas';
 
@@ -37,6 +37,14 @@ describe('buildScenarioOverlays', () => {
     expect(overlay.savings[12]).toBe(Math.round(PALMETTO_TOTAL * 12) - Math.round(result.sunkCost + result.newAllIn * 12));
   });
 
+  it('carries total cost over its own term for both options so the cost view can list them', () => {
+    const [overlay] = buildScenarioOverlays([scenario({ leaseMonths: 16 })], baseline, null);
+    const result = calculate(toCalculatorInput({ ...scenario({ leaseMonths: 16 }), ...baseline }));
+    expect(overlay.stayTotalUsd).toBe(Math.round(PALMETTO_TOTAL * 16));
+    expect(overlay.moveTotalUsd).toBe(Math.round(result.sunkCost + result.newAllIn * 16));
+    expect(overlay.stayTotalUsd - overlay.moveTotalUsd).toBe(overlay.savings[16]);
+  });
+
   it('carries the engine monthly net so pickers can rank by it', () => {
     const custom = { palmettoRenewalUsd: 2000, palmettoUtilitiesUsd: 200, palmettoSqft: 700 };
     const [overlay] = buildScenarioOverlays([scenario({ leaseMonths: 16 })], custom, null);
@@ -65,5 +73,30 @@ describe('buildScenarioOverlays', () => {
     const [overlay] = buildScenarioOverlays([scenario({ leaseMonths: 16 })], baseline, null);
     expect(overlay.leaseMonths).toBe(16);
     expect(overlay.savings).toHaveLength(17);
+  });
+});
+
+describe('rankProperties', () => {
+  const list = [
+    scenario({ id: 'low', name: 'Low', baseRentUsd: 1900 }),
+    scenario({ id: 'ref', name: 'Ideal', baseRentUsd: 1500, isReference: true }),
+    scenario({ id: 'high', name: 'High', baseRentUsd: 1700 }),
+  ];
+
+  it('drops references: only real saved properties', () => {
+    const ranked = rankProperties(buildScenarioOverlays(list, baseline, null));
+    expect(ranked.map((o) => o.id)).not.toContain('ref');
+  });
+
+  it('orders best monthly net first', () => {
+    const ranked = rankProperties(buildScenarioOverlays(list, baseline, null));
+    expect(ranked.map((o) => o.id)).toEqual(['high', 'low']);
+  });
+
+  it('does not mutate its input', () => {
+    const overlays = buildScenarioOverlays(list, baseline, null);
+    const before = overlays.map((o) => o.id);
+    rankProperties(overlays);
+    expect(overlays.map((o) => o.id)).toEqual(before);
   });
 });

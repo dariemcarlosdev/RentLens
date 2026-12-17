@@ -12,6 +12,10 @@ export interface ScenarioOverlay {
   netMonthlyUsd: number;
   /** Cumulative savings vs renewing, months 0..leaseMonths. */
   savings: number[];
+  /** Cumulative cost of renewing at Palmetto over this scenario's own term. */
+  stayTotalUsd: number;
+  /** Cumulative cost of moving to this scenario over its own term (non-refundable entry + monthly). */
+  moveTotalUsd: number;
 }
 
 /**
@@ -29,7 +33,21 @@ export function buildScenarioOverlays(
     .map((scenario) => {
       const input = toCalculatorInput({ ...scenario, ...baseline });
       const result = calculate(input);
-      const { savings } = buildCostSeries(result, input.leaseMonths, input.palmettoTotalUsd);
-      return { id: scenario.id, name: scenario.name, leaseMonths: input.leaseMonths, isReference: scenario.isReference, netMonthlyUsd: result.netMonthlyReal, savings };
+      const { savings, stay, move } = buildCostSeries(result, input.leaseMonths, input.palmettoTotalUsd);
+      return {
+        id: scenario.id,
+        name: scenario.name,
+        leaseMonths: input.leaseMonths,
+        isReference: scenario.isReference,
+        netMonthlyUsd: result.netMonthlyReal,
+        savings,
+        stayTotalUsd: stay[input.leaseMonths],
+        moveTotalUsd: move[input.leaseMonths],
+      };
     });
+}
+
+/** Real saved properties only (no Ideal/Límite targets), best monthly net first. */
+export function rankProperties(overlays: ScenarioOverlay[]): ScenarioOverlay[] {
+  return overlays.filter((overlay) => !overlay.isReference).sort((a, b) => b.netMonthlyUsd - a.netMonthlyUsd);
 }

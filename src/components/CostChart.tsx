@@ -17,6 +17,7 @@ import type { ScenarioOverlay } from '@/lib/overlays';
 import { buildCostSeries } from '@/lib/series';
 import { BRASS, BRASS_INK, GRID, INK, LINE_STRONG, MUTED, OVERLAY_STYLES, TONE_COLOR } from '@/lib/theme';
 import type { VerdictTier } from '@/lib/verdict';
+import { PropertyTotals } from './PropertyTotals';
 import { ScenarioPicker } from './ScenarioPicker';
 
 // Canvas has no <Legend>/<Tooltip>: the readout above the chart and direct labels replace them.
@@ -385,6 +386,8 @@ export function CostChart({ result, leaseMonths, palmettoTotalUsd, tier, overlay
           <dd className={`mt-0.5 font-semibold tabular-nums ${saved >= 0 ? 'text-yes' : 'text-no'}`}>{formatSignedUsd(saved)}</dd>
         </div>
       </dl>
+
+      {mode === 'cost' && <PropertyTotals overlays={overlays} />}
 
       <div className="mt-3 h-[220px] min-h-[220px] touch-pan-y sm:h-[280px] sm:min-h-[280px]" role="img" aria-label={summary}>
         <Line key={`${mode}:${shown.map((o) => o.id).join()}`} data={data} options={options} plugins={[plugin]} />
