@@ -310,6 +310,10 @@ export function CalculatorApp({ children }: { children?: React.ReactNode }) {
             }}
             onSaveNew={(name, isReference) => void handleSaveNew(name, isReference)}
             onUpdate={handleUpdate}
+            onNewDraft={() => {
+              setActiveId(null);
+              setState((current) => (current ? withBaseline(DEFAULT_STATE, current) : current));
+            }}
             onEdit={handleEdit}
             onDelete={(id) => void handleDelete(id)}
           />

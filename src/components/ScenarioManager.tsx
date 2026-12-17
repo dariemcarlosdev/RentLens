@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { formatSignedUsd, formatUsd } from '@/lib/format';
 import { rankScenarios } from '@/lib/ranking';
-import { scenarioFieldsSchema, type CalculatorState, type Scenario, type ScenarioFields } from '@/lib/schemas';
+import { DEFAULT_STATE, scenarioFieldsSchema, type CalculatorState, type Scenario, type ScenarioFields } from '@/lib/schemas';
 import type { VerdictTier } from '@/lib/verdict';
 
 interface Props {
@@ -17,6 +17,8 @@ interface Props {
   onRestore: (state: CalculatorState, activeId: string | null) => void;
   onSaveNew: (name: string, isReference: boolean) => void;
   onUpdate: () => void;
+  /** Detaches from the active scenario and resets the inputs to the defaults. */
+  onNewDraft: () => void;
   onEdit: (id: string, patch: { name?: string; isReference?: boolean }) => void;
   onDelete: (id: string) => void;
 }
@@ -52,7 +54,7 @@ function Icon({ children, className = 'h-4 w-4' }: { children: React.ReactNode; 
 
 const action = 'btn h-11 px-4 text-sm font-medium';
 
-export function ScenarioManager({ scenarios, activeId, state, busy, onSelect, onRestore, onSaveNew, onUpdate, onEdit, onDelete }: Props) {
+export function ScenarioManager({ scenarios, activeId, state, busy, onSelect, onRestore, onSaveNew, onUpdate, onNewDraft, onEdit, onDelete }: Props) {
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [name, setName] = useState('');
@@ -141,7 +143,20 @@ export function ScenarioManager({ scenarios, activeId, state, busy, onSelect, on
     onSaveNew(trimmed, saveAsReference);
     setName('');
     setSaveAsReference(false);
-    closeSave();
+    // The new scenario becomes active and clean, which hides the save button, so focus goes to the trigger.
+    setSaving(false);
+    triggerRef.current?.focus();
+  };
+
+  const newDraft = () => {
+    if (!sameState(state, DEFAULT_STATE)) setUndo({ name: 'Nuevo borrador', state, activeId });
+    onNewDraft();
+    close();
+  };
+
+  const update = () => {
+    setSaving(false);
+    onUpdate();
   };
 
   const onPanelKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -203,6 +218,20 @@ export function ScenarioManager({ scenarios, activeId, state, busy, onSelect, on
                   <p className="px-4 py-5 text-sm text-muted">Sin escenarios. Guarda el actual para compararlo después.</p>
                 ) : (
                   <div className="p-1.5">
+                    {active && (
+                      <button
+                        type="button"
+                        data-row
+                        disabled={busy}
+                        onClick={newDraft}
+                        className="mb-1 flex min-h-11 w-full items-center gap-2 rounded-lg border-b border-line px-3 text-left text-sm font-medium transition-colors hover:bg-surface-2 disabled:opacity-40"
+                      >
+                        <Icon>
+                          <path d="M8 3.5v9M3.5 8h9" />
+                        </Icon>
+                        Nuevo borrador
+                      </button>
+                    )}
                     {sections.map((section) => (
                   <div key={section.key}>
                     {sections.length > 1 && (
@@ -351,30 +380,33 @@ export function ScenarioManager({ scenarios, activeId, state, busy, onSelect, on
         </div>
 
         {dirty && (
-          <button type="button" className={`${action} btn-primary shrink-0`} disabled={busy} onClick={onUpdate}>
+          <button type="button" className={`${action} btn-primary shrink-0`} disabled={busy} onClick={update}>
             Actualizar
           </button>
         )}
 
-        <button
-          ref={saveRef}
-          type="button"
-          aria-expanded={saving}
-          aria-controls="scn-save"
-          aria-label={active ? 'Guardar como nuevo escenario' : undefined}
-          title={active ? 'Guardar como nuevo' : undefined}
-          disabled={busy}
-          onClick={toggleSave}
-          className={active ? 'btn flex h-11 w-11 shrink-0 items-center justify-center' : `${action} btn-primary shrink-0`}
-        >
-          {active ? (
-            <Icon>
-              <path d="M8 3.5v9M3.5 8h9" />
-            </Icon>
-          ) : (
-            'Guardar'
-          )}
-        </button>
+        {/* A clean active scenario has nothing to save, so the button only exists for drafts and edits. */}
+        {(!active || dirty) && (
+          <button
+            ref={saveRef}
+            type="button"
+            aria-expanded={saving}
+            aria-controls="scn-save"
+            aria-label={active ? 'Guardar como nuevo escenario' : undefined}
+            title={active ? 'Guardar como nuevo' : undefined}
+            disabled={busy}
+            onClick={toggleSave}
+            className={active ? 'btn flex h-11 w-11 shrink-0 items-center justify-center' : `${action} btn-primary shrink-0`}
+          >
+            {active ? (
+              <Icon>
+                <path d="M8 3.5v9M3.5 8h9" />
+              </Icon>
+            ) : (
+              'Guardar'
+            )}
+          </button>
+        )}
       </div>
 
       {saving && (
