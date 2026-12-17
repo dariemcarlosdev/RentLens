@@ -64,6 +64,7 @@ export function ScenarioManager({ scenarios, activeId, state, busy, onSelect, on
   const [undo, setUndo] = useState<UndoEntry | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  const saveRef = useRef<HTMLButtonElement>(null);
 
   const { palmettoRenewalUsd, palmettoUtilitiesUsd, palmettoSqft } = state;
   const active = scenarios.find((s) => s.id === activeId) ?? null;
@@ -88,13 +89,12 @@ export function ScenarioManager({ scenarios, activeId, state, busy, onSelect, on
   useEffect(() => {
     if (!open) return;
     const panel = panelRef.current;
-    const target = panel?.querySelector<HTMLElement>('[data-active="true"]') ?? panel?.querySelector<HTMLElement>('[data-row]') ?? panel?.querySelector<HTMLElement>('[data-first]');
+    const target = panel?.querySelector<HTMLElement>('[data-active="true"]') ?? panel?.querySelector<HTMLElement>('[data-row]') ?? panel;
     target?.focus();
   }, [open]);
 
   const close = (returnFocus = true) => {
     setOpen(false);
-    setSaving(false);
     setConfirmId(null);
     setRenamingId(null);
     if (returnFocus) triggerRef.current?.focus();
@@ -124,13 +124,24 @@ export function ScenarioManager({ scenarios, activeId, state, busy, onSelect, on
     close();
   };
 
+  const closeSave = () => {
+    setSaving(false);
+    saveRef.current?.focus();
+  };
+
+  const toggleSave = () => {
+    if (saving) return closeSave();
+    close(false);
+    setSaving(true);
+  };
+
   const saveNew = () => {
     const trimmed = name.trim();
     if (!trimmed) return;
     onSaveNew(trimmed, saveAsReference);
     setName('');
     setSaveAsReference(false);
-    close();
+    closeSave();
   };
 
   const onPanelKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -161,7 +172,11 @@ export function ScenarioManager({ scenarios, activeId, state, busy, onSelect, on
             type="button"
             aria-haspopup="dialog"
             aria-expanded={open}
-            onClick={() => (open ? close(false) : setOpen(true))}
+            onClick={() => {
+              if (open) return close(false);
+              setSaving(false);
+              setOpen(true);
+            }}
             className="field flex h-11 w-full items-center justify-between gap-3 px-3 text-left text-sm text-fg"
           >
             <span className="flex min-w-0 items-center gap-2">
@@ -178,6 +193,7 @@ export function ScenarioManager({ scenarios, activeId, state, busy, onSelect, on
               <div aria-hidden="true" className="fixed inset-0 z-30 bg-fg/40 sm:bg-transparent" onClick={() => close()} />
               <div
                 ref={panelRef}
+                tabIndex={-1}
                 role="dialog"
                 aria-label="Escenarios guardados"
                 onKeyDown={onPanelKeyDown}
@@ -329,42 +345,6 @@ export function ScenarioManager({ scenarios, activeId, state, busy, onSelect, on
                     ))}
                   </div>
                 )}
-
-                <div className="border-t border-line p-3">
-                  {saving ? (
-                    <div className="flex flex-wrap gap-2">
-                      <label htmlFor="scn-name" className="sr-only">
-                        Nombre del escenario
-                      </label>
-                      <input
-                        id="scn-name"
-                        autoFocus
-                        value={name}
-                        maxLength={40}
-                        placeholder="Nombre del escenario"
-                        onChange={(e) => setName(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key !== 'Enter') return;
-                          // Stop the Enter from also activating the trigger that takes focus on close.
-                          e.preventDefault();
-                          saveNew();
-                        }}
-                        className="field h-11 min-w-0 flex-1 px-3 text-fg outline-none placeholder:text-muted"
-                      />
-                      <button type="button" className={`${action} btn-primary`} disabled={busy || !name.trim()} onClick={saveNew}>
-                        Guardar
-                      </button>
-                      <label className="flex min-h-11 basis-full items-center gap-2 text-sm text-muted">
-                        <input type="checkbox" checked={saveAsReference} onChange={(e) => setSaveAsReference(e.target.checked)} className="h-4 w-4" />
-                        Es referencia (meta de renta, no un apartamento real)
-                      </label>
-                    </div>
-                  ) : (
-                    <button type="button" data-first className={`${action} w-full`} disabled={busy} onClick={() => setSaving(true)}>
-                      Guardar actual como nuevo…
-                    </button>
-                  )}
-                </div>
               </div>
             </>
           )}
@@ -375,7 +355,67 @@ export function ScenarioManager({ scenarios, activeId, state, busy, onSelect, on
             Actualizar
           </button>
         )}
+
+        <button
+          ref={saveRef}
+          type="button"
+          aria-expanded={saving}
+          aria-controls="scn-save"
+          aria-label={active ? 'Guardar como nuevo escenario' : undefined}
+          title={active ? 'Guardar como nuevo' : undefined}
+          disabled={busy}
+          onClick={toggleSave}
+          className={active ? 'btn flex h-11 w-11 shrink-0 items-center justify-center' : `${action} btn-primary shrink-0`}
+        >
+          {active ? (
+            <Icon>
+              <path d="M8 3.5v9M3.5 8h9" />
+            </Icon>
+          ) : (
+            'Guardar'
+          )}
+        </button>
       </div>
+
+      {saving && (
+        <div
+          id="scn-save"
+          className="mt-2 flex flex-wrap gap-2 rounded-xl border border-line-strong bg-surface p-3"
+          onKeyDown={(e) => {
+            if (e.key !== 'Escape') return;
+            e.stopPropagation();
+            closeSave();
+          }}
+        >
+          <label htmlFor="scn-name" className="sr-only">
+            Nombre del escenario
+          </label>
+          <input
+            id="scn-name"
+            autoFocus
+            value={name}
+            maxLength={40}
+            placeholder="Nombre del escenario"
+            onChange={(e) => setName(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter') return;
+              e.preventDefault();
+              saveNew();
+            }}
+            className="field h-11 min-w-0 flex-1 px-3 text-fg outline-none placeholder:text-muted"
+          />
+          <button type="button" className={`${action} btn-primary`} disabled={busy || !name.trim()} onClick={saveNew}>
+            Guardar
+          </button>
+          <button type="button" className={action} onClick={closeSave}>
+            Cancelar
+          </button>
+          <label className="flex min-h-11 basis-full items-center gap-2 text-sm text-muted">
+            <input type="checkbox" checked={saveAsReference} onChange={(e) => setSaveAsReference(e.target.checked)} className="h-4 w-4" />
+            Es referencia (meta de renta, no un apartamento real)
+          </label>
+        </div>
+      )}
 
       {undo && (
         <div
