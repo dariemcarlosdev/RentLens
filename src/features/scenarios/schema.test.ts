@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { DEFAULT_SCENARIOS, scenarioSchema, toCalculatorInput } from './schema';
+import { DEFAULT_SCENARIOS, scenarioFieldsSchema, scenarioSchema, toCalculatorInput } from './schema';
 import { calculate } from '@/features/calculation/calculator';
 
 const validState = {
@@ -60,6 +60,20 @@ describe('toCalculatorInput', () => {
     expect(input).not.toHaveProperty('freeMonths');
     expect(input).not.toHaveProperty('id');
     expect(input).not.toHaveProperty('name');
+  });
+});
+
+describe('Palmetto baseline in scenarios', () => {
+  it('toCalculatorInput sums the baseline (default and custom)', () => {
+    const fields = scenarioFieldsSchema.parse(validState);
+    expect(toCalculatorInput(fields).palmettoTotalUsd).toBe(2096.61);
+    const custom = toCalculatorInput({ ...fields, palmettoRenewalUsd: 2000, palmettoUtilitiesUsd: 150 });
+    expect(custom.palmettoTotalUsd).toBe(2150);
+  });
+
+  it('scenarios do not carry the baseline', () => {
+    const scenario = scenarioSchema.parse({ ...validState, id: 'x', name: 'x', palmettoRenewalUsd: 1 });
+    expect('palmettoRenewalUsd' in scenario).toBe(false);
   });
 });
 

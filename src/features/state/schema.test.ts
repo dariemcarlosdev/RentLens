@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import { DEFAULT_STATE, stateSchema } from './schema';
-import { scenarioFieldsSchema, scenarioSchema, toCalculatorInput } from '@/features/scenarios/schema';
 
 const validState = {
   propType: 'complex' as const,
@@ -87,18 +86,6 @@ describe('Palmetto baseline in state', () => {
     const parsed = stateSchema.parse(validState);
     expect(parsed.palmettoRenewalUsd).toBe(1936.61);
     expect(parsed.palmettoUtilitiesUsd).toBe(160);
-  });
-
-  it('toCalculatorInput sums the baseline (default and custom)', () => {
-    const fields = scenarioFieldsSchema.parse(validState);
-    expect(toCalculatorInput(fields).palmettoTotalUsd).toBe(2096.61);
-    const custom = toCalculatorInput({ ...fields, palmettoRenewalUsd: 2000, palmettoUtilitiesUsd: 150 });
-    expect(custom.palmettoTotalUsd).toBe(2150);
-  });
-
-  it('scenarios do not carry the baseline', () => {
-    const scenario = scenarioSchema.parse({ ...validState, id: 'x', name: 'x', palmettoRenewalUsd: 1 });
-    expect('palmettoRenewalUsd' in scenario).toBe(false);
   });
 
   it('first-run default is the 12-month term', () => {
