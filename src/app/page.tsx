@@ -1,4 +1,4 @@
-import { CalculatorApp } from "@/components/CalculatorApp";
+import { CalculatorApp } from "@/features/shell/CalculatorApp";
 
 export default function Home() {
   return (

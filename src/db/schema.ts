@@ -1,6 +1,6 @@
 import { boolean, doublePrecision, integer, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
 
-// Shared by scenarios and the single calculator_state row. Mirrors CalculatorState in lib/schemas.ts.
+// Shared by scenarios and the single calculator_state row. Mirrors CalculatorState in features/state/schema.ts.
 const calculatorColumns = {
   propType: text('prop_type', { enum: ['complex', 'condo'] }).notNull(),
   leaseMonths: integer('lease_months').notNull(),

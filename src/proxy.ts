@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { isAuthorized, isSameOriginRequest } from '@/lib/auth';
+import { isAuthorized, isSameOriginRequest } from '@/features/access/auth';
 
 /**
  * Single-user shared secret for the whole app (pages and /api). The browser asks for the
