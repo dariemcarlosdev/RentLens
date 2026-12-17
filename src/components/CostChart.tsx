@@ -9,7 +9,7 @@ import {
   type ChartOptions,
   type Plugin,
 } from 'chart.js';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Line } from 'react-chartjs-2';
 import type { CalculatorResult } from '@/lib/calculator';
 import { formatCompactUsd, formatMonth, formatSignedUsd, formatUsd } from '@/lib/format';
@@ -41,6 +41,46 @@ interface Props {
   tier: VerdictTier;
   /** Other saved scenarios the user may draw over the savings line. */
   overlays?: ScenarioOverlay[];
+}
+
+/** Readout label that explains itself on hover, keyboard focus, or tap (touch has no hover). */
+function ReadoutTerm({ id, label, lead, detail, align }: { id: string; label: ReactNode; lead: string; detail: string; align: string }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const away = (event: PointerEvent) => {
+      if (!ref.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', away);
+    return () => document.removeEventListener('pointerdown', away);
+  }, [open]);
+
+  return (
+    <dt ref={ref} className="group/tip text-muted" onKeyDown={(event) => event.key === 'Escape' && setOpen(false)}>
+      <button
+        type="button"
+        aria-describedby={id}
+        onClick={() => setOpen((value) => !value)}
+        className="flex items-center gap-2 text-left underline decoration-muted/60 decoration-dotted underline-offset-4 transition-colors hover:text-fg focus-visible:text-fg"
+      >
+        {label}
+      </button>
+      <span
+        id={id}
+        role="tooltip"
+        className={`pointer-events-none absolute top-full z-20 mt-2 w-[min(17rem,calc(100vw-2rem))] rounded-lg bg-fg p-3 text-[13px] font-normal leading-snug text-white shadow-lg transition-opacity duration-150 ${align} ${
+          open
+            ? 'visible opacity-100'
+            : 'invisible opacity-0 group-hover/tip:visible group-hover/tip:opacity-100 group-has-[:focus-visible]/tip:visible group-has-[:focus-visible]/tip:opacity-100'
+        }`}
+      >
+        <span className="block font-medium">{lead}</span>
+        <span className="mt-1 block text-white/75">{detail}</span>
+      </span>
+    </dt>
+  );
 }
 
 export function CostChart({ result, leaseMonths, palmettoTotalUsd, tier, overlays = [] }: Props) {
@@ -297,23 +337,51 @@ export function CostChart({ result, leaseMonths, palmettoTotalUsd, tier, overlay
       )}
 
       <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-4" aria-live="off">
-        <div>
-          <dt className="text-muted">Mes</dt>
+        <div className="relative">
+          <ReadoutTerm
+            id="tip-month"
+            label="Mes"
+            align="left-0"
+            lead="Mes del contrato que estás mirando."
+            detail={`Mueve el cursor sobre el gráfico para cambiarlo. Sin cursor, muestra el último mes (${leaseMonths}).`}
+          />
           <dd className="mt-0.5 font-medium tabular-nums">{month} de {leaseMonths}</dd>
         </div>
-        <div>
-          <dt className="text-muted">Renovar acumulado</dt>
+        <div className="relative">
+          <ReadoutTerm
+            id="tip-stay"
+            label="Renovar acumulado"
+            align="right-0 sm:left-0 sm:right-auto"
+            lead="Lo que habrías pagado a Palmetto Place hasta este mes si renuevas."
+            detail={`${formatUsd(palmettoTotalUsd)} al mes (renta + servicios) × ${month}.`}
+          />
           <dd className="mt-0.5 font-medium tabular-nums">{formatUsd(series.stay[month])}</dd>
         </div>
-        <div>
-          <dt className="text-muted">Mudarse acumulado</dt>
+        <div className="relative">
+          <ReadoutTerm
+            id="tip-move"
+            label="Mudarse acumulado"
+            align="left-0"
+            lead="Lo que habrás gastado hasta este mes si te mudas."
+            detail={`${formatUsd(result.sunkCost)} de gasto inicial que no se devuelve (fees, mudanza y doble renta de febrero) + ${formatUsd(result.newAllIn)} al mes × ${month}. Los depósitos se devuelven y no cuentan.`}
+          />
           <dd className="mt-0.5 font-medium tabular-nums">{formatUsd(series.move[month])}</dd>
         </div>
-        <div>
-          <dt className="flex items-center gap-2 text-muted">
-            {shown.length > 0 && <svg aria-hidden width="22" height="8"><line x1="1" y1="4" x2="21" y2="4" stroke={INK} strokeWidth="3" /></svg>}
-            {shown.length > 0 ? 'Actual' : 'Ahorro acumulado'}
-          </dt>
+        <div className="relative">
+          <ReadoutTerm
+            id="tip-savings"
+            label={
+              <>
+                {shown.length > 0 && <svg aria-hidden width="22" height="8"><line x1="1" y1="4" x2="21" y2="4" stroke={INK} strokeWidth="3" /></svg>}
+                {shown.length > 0 ? 'Actual' : 'Ahorro acumulado'}
+              </>
+            }
+            align="right-0"
+            lead="Renovar acumulado menos Mudarse acumulado."
+            detail={`Verde: ya vas ganando por mudarte. Rojo: aún no recuperas el gasto inicial. ${
+              hasBreakEven ? `Pasa a verde en el mes ${formatMonth(beMonth)}.` : 'Con estos números no llega a verde.'
+            }`}
+          />
           <dd className={`mt-0.5 font-semibold tabular-nums ${saved >= 0 ? 'text-yes' : 'text-no'}`}>{formatSignedUsd(saved)}</dd>
         </div>
       </dl>
