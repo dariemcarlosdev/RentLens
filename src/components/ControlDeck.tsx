@@ -59,7 +59,7 @@ export function Stepper({ label, hint, value, max, step, min = 0, onChange }: { 
           inputMode="decimal"
           min={min}
           max={max}
-          step={step}
+          step="any"
           value={Number.isFinite(value) ? value : 0}
           onChange={(e) => set(e.target.valueAsNumber || min)}
           className="h-11 min-w-0 flex-1 bg-transparent text-center text-base font-medium text-fg outline-none"
