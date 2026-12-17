@@ -316,6 +316,7 @@ export function CalculatorApp() {
             baseline={state}
             activeId={activeId}
             activeNet={result.netMonthlyReal}
+            dirty={activeScenario !== null && !sameState(state, activeScenario)}
             onSelect={handleSelect}
           />
         </div>

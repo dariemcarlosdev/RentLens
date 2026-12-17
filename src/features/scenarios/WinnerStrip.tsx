@@ -12,6 +12,8 @@ interface WinnerStripProps {
   activeId: string | null;
   /** Live monthly net of the scenario on screen, to show how much the winner improves on it. */
   activeNet: number;
+  /** The active scenario has unsaved edits, so the figures here (saved values) differ from the screen. */
+  dirty: boolean;
   onSelect: (scenario: Scenario) => void;
 }
 
@@ -34,7 +36,7 @@ function Stat({ label, children, tone }: { label: string; children: ReactNode; t
 }
 
 /** Cross-scenario answer: which saved property wins. Secondary to VerdictHero, which judges the active one. */
-export function WinnerStrip({ scenarios, baseline, activeId, activeNet, onSelect }: WinnerStripProps) {
+export function WinnerStrip({ scenarios, baseline, activeId, activeNet, dirty, onSelect }: WinnerStripProps) {
   const { palmettoRenewalUsd, palmettoUtilitiesUsd, palmettoSqft } = baseline;
   const state = useMemo(
     () => getWinnerState(rankScenarios(scenarios, { palmettoRenewalUsd, palmettoUtilitiesUsd, palmettoSqft }), activeId),
@@ -74,6 +76,14 @@ export function WinnerStrip({ scenarios, baseline, activeId, activeNet, onSelect
           </span>
           <p className="font-display text-base font-semibold leading-snug tracking-tight [overflow-wrap:anywhere] sm:text-lg">
             {title}
+            {state.kind === "active" && dirty && (
+              <span
+                title="Las cifras son las del escenario guardado, no las de la pantalla."
+                className="ml-2 inline-block rounded-full bg-marginal-wash px-2.5 py-1 align-middle text-xs font-medium tracking-normal text-marginal"
+              >
+                Modificado
+              </span>
+            )}
           </p>
         </div>
         {winner ? (
