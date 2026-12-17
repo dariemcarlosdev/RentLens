@@ -79,9 +79,16 @@ export function ScenarioPicker({ overlays, picks, onToggle, onClear, valueAt }: 
           aria-expanded={open}
           aria-controls={panelId}
           onClick={() => setOpen((value) => !value)}
-          className="flex min-h-10 items-center gap-2 rounded-md border border-line bg-surface px-3 text-sm font-medium text-fg transition-colors hover:border-line-strong"
+          className="flex min-h-10 items-center gap-2 whitespace-nowrap rounded-md border border-line bg-surface px-3 text-sm font-medium text-fg transition-colors hover:border-line-strong"
         >
-          {selected.length === 0 ? 'Comparar con tus otros escenarios' : 'Comparar escenarios'}
+          {selected.length === 0 ? (
+            <>
+              <span className="sm:hidden">Comparar con otros</span>
+              <span className="hidden sm:inline">Comparar con tus otros escenarios</span>
+            </>
+          ) : (
+            'Comparar escenarios'
+          )}
           <span className="tabular-nums text-muted">
             {selected.length === 0 ? `${overlays.length} guardados` : `${selected.length}/${MAX_OVERLAYS}`}
           </span>
