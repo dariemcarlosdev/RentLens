@@ -23,6 +23,7 @@ import { getVerdict } from "@/lib/verdict";
 import { ControlDeck } from "./ControlDeck";
 import { buildScenarioOverlays } from "@/lib/overlays";
 import { CostChart } from "./CostChart";
+import { AboutRentLens } from "./AboutRentLens";
 import { PalmettoSettings } from "./PalmettoSettings";
 import { ReceiptPanel } from "./ReceiptPanel";
 import { ScenarioManager, sameState } from "./ScenarioManager";
@@ -45,7 +46,7 @@ function withBaseline(
 }
 
 /** Intro content (e.g. the about section) is rendered between the header and the calculator. */
-export function CalculatorApp({ children }: { children?: React.ReactNode }) {
+export function CalculatorApp() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [state, setState] = useState<CalculatorState | null>(null);
   const [scenarios, setScenarios] = useState<Scenario[]>([]);
@@ -181,7 +182,7 @@ export function CalculatorApp({ children }: { children?: React.ReactNode }) {
     return (
       <>
         {header}
-        {children}
+        <AboutRentLens baselineName={null} />
         <p role="status" className="py-24 text-center text-sm text-muted">
           Cargando simulador…
         </p>
@@ -268,7 +269,7 @@ export function CalculatorApp({ children }: { children?: React.ReactNode }) {
   return (
     <>
       {header}
-      {children}
+      <AboutRentLens baselineName={state.palmettoName} />
       <PalmettoSettings
         open={settingsOpen}
         baseline={{
