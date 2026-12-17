@@ -1,5 +1,5 @@
 import { calculate } from './calculator';
-import { toCalculatorInput, type Baseline, type Scenario } from './schemas';
+import { toCalculatorInput, type PriceBaseline, type Scenario } from './schemas';
 import { getVerdict, type VerdictTier } from './verdict';
 
 /** A lead smaller than this (USD/month) is noise, not a winner. */
@@ -21,7 +21,7 @@ export interface Ranking {
   best: (RankedScenario & { lead: number }) | null;
 }
 
-export function rankScenarios(scenarios: Scenario[], baseline: Baseline): Ranking {
+export function rankScenarios(scenarios: Scenario[], baseline: PriceBaseline): Ranking {
   const rows = scenarios.map((scenario): RankedScenario => {
     const input = toCalculatorInput({ ...scenario, ...baseline });
     const result = calculate(input);

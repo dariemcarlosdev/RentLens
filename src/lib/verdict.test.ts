@@ -17,6 +17,13 @@ describe('getVerdict', () => {
     expect(v.detail).toContain('12 meses');
   });
 
+  it('uses the custom baseline name in the detail', () => {
+    const { input, result } = run({ baseRentUsd: 1500, addMonthlyFeesUsd: 0, physicalMoveUsd: 0 });
+    const v = getVerdict(result, input, 'Casa Azul');
+    expect(v.detail).toContain('Casa Azul');
+    expect(v.detail).not.toContain('Palmetto Place');
+  });
+
   it('marginal when positive net but not compensating', () => {
     const { input, result } = run({ baseRentUsd: 1850, addMonthlyFeesUsd: 160, physicalMoveUsd: 400, appFeeUsd: 99, adminFeeUsd: 250 });
     expect(result.netMonthlyReal).toBeGreaterThan(0);

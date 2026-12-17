@@ -39,6 +39,7 @@ interface Props {
   result: CalculatorResult;
   leaseMonths: number;
   palmettoTotalUsd: number;
+  baselineName: string;
   tier: VerdictTier;
   /** Other saved scenarios the user may draw over the savings line. */
   overlays?: ScenarioOverlay[];
@@ -97,7 +98,7 @@ function useCompact() {
   return compact;
 }
 
-export function CostChart({ result, leaseMonths, palmettoTotalUsd, tier, overlays = [] }: Props) {
+export function CostChart({ result, leaseMonths, palmettoTotalUsd, baselineName, tier, overlays = [] }: Props) {
   const [mode, setMode] = useState<Mode>('savings');
   const compact = useCompact();
   const [hoverMonth, setHoverMonth] = useState<number | null>(null);
@@ -339,7 +340,7 @@ export function CostChart({ result, leaseMonths, palmettoTotalUsd, tier, overlay
             {mode === 'savings' ? 'Ahorro acumulado' : 'Costo acumulado'}
           </h2>
           <p className="text-[13px] text-muted">
-            {mode === 'savings' ? 'Lo que llevas ganado o perdido por mudarte, mes a mes' : 'Palmetto Place vs. mudarse'}
+            {mode === 'savings' ? 'Lo que llevas ganado o perdido por mudarte, mes a mes' : `${baselineName} vs. mudarse`}
           </p>
         </div>
         <div role="group" aria-label="Vista del gráfico" className="flex shrink-0 rounded-lg bg-surface-2 p-0.5">
@@ -388,7 +389,7 @@ export function CostChart({ result, leaseMonths, palmettoTotalUsd, tier, overlay
             id="tip-stay"
             label="Renovar acumulado"
             align="right-0 sm:left-0 sm:right-auto"
-            lead="Lo que habrías pagado a Palmetto Place hasta este mes si renuevas."
+            lead={`Lo que habrías pagado a ${baselineName} hasta este mes si renuevas.`}
             detail={`${formatUsd(palmettoTotalUsd)} al mes (renta + servicios) × ${month}.`}
           />
           <dd className="mt-0.5 font-medium tabular-nums">{formatUsd(series.stay[month])}</dd>

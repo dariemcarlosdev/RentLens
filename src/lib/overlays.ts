@@ -1,6 +1,6 @@
 import { calculate } from './calculator';
 import { buildCostSeries } from './series';
-import { toCalculatorInput, type Baseline, type Scenario } from './schemas';
+import { toCalculatorInput, type PriceBaseline, type Scenario } from './schemas';
 
 export interface ScenarioOverlay {
   id: string;
@@ -25,7 +25,7 @@ export interface ScenarioOverlay {
  */
 export function buildScenarioOverlays(
   scenarios: Scenario[],
-  baseline: Baseline,
+  baseline: PriceBaseline,
   activeId: string | null,
 ): ScenarioOverlay[] {
   return scenarios

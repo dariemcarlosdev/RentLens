@@ -99,6 +99,9 @@ input[type="number"] {
 .field:hover {
   border-color: var(--color-muted);
 }
+.field[data-invalid] {
+  border-color: var(--color-no);
+}
 .field:focus-within {
   border-color: var(--color-focus);
   box-shadow: 0 0 0 3px rgb(36 87 255 / 0.14);

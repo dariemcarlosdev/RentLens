@@ -57,8 +57,8 @@ function Rule({ label, value, passed, fill, limit }: RuleProps) {
   );
 }
 
-export function VerdictHero({ result, input }: { result: CalculatorResult; input: CalculatorInput }) {
-  const verdict = getVerdict(result, input);
+export function VerdictHero({ result, input, baselineName }: { result: CalculatorResult; input: CalculatorInput; baselineName: string }) {
+  const verdict = getVerdict(result, input, baselineName);
   const { leaseMonths } = input;
   const { netMonthlyReal, netTerm, sunkCost, beMonth } = result;
 

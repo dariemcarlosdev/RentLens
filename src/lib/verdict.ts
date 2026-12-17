@@ -1,4 +1,4 @@
-import { type CalculatorInput, type CalculatorResult } from './calculator';
+import { DEFAULT_PROPERTY_NAME, type CalculatorInput, type CalculatorResult } from './calculator';
 import { formatMonth, formatUsd } from './format';
 
 export type VerdictTier = 'yes' | 'marginal' | 'no';
@@ -10,7 +10,11 @@ export interface Verdict {
   detail: string;
 }
 
-export function getVerdict(result: CalculatorResult, input: CalculatorInput): Verdict {
+export function getVerdict(
+  result: CalculatorResult,
+  input: CalculatorInput,
+  baselineName: string = DEFAULT_PROPERTY_NAME,
+): Verdict {
   const { leaseMonths, propType, palmettoTotalUsd } = input;
   const { sunkCost, netTerm, netMonthlyReal, beMonth, overlapDays, compensates } = result;
   const sunkDesc =
@@ -24,7 +28,7 @@ export function getVerdict(result: CalculatorResult, input: CalculatorInput): Ve
       tier: 'yes',
       badge: 'COMPENSA MUDARSE',
       title: 'Mudanza financieramente rentable',
-      detail: `Ahorras +${formatUsd(netTerm)} netos en ${leaseMonths} meses frente a Palmetto Place (${palmetto}/mes). Recuperas los ${sunk} de ${sunkDesc} en el mes ${formatMonth(beMonth)}.`,
+      detail: `Ahorras +${formatUsd(netTerm)} netos en ${leaseMonths} meses frente a ${baselineName} (${palmetto}/mes). Recuperas los ${sunk} de ${sunkDesc} en el mes ${formatMonth(beMonth)}.`,
     };
   }
   if (netMonthlyReal > 0) {
@@ -39,6 +43,6 @@ export function getVerdict(result: CalculatorResult, input: CalculatorInput): Ve
     tier: 'no',
     badge: 'NO COMPENSA',
     title: 'Pierdes dinero frente a renovar',
-    detail: `Frente a Palmetto Place (${palmetto}/mes todo incluido), terminas en -${formatUsd(Math.abs(netTerm))} tras descontar ${sunk} de ${sunkDesc}.`,
+    detail: `Frente a ${baselineName} (${palmetto}/mes todo incluido), terminas en -${formatUsd(Math.abs(netTerm))} tras descontar ${sunk} de ${sunkDesc}.`,
   };
 }

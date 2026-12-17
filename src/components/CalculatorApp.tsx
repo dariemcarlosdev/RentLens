@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { calculate, PALMETTO_REFUND } from "@/lib/calculator";
+import { calculate, DEFAULT_PROPERTY_NAME, PALMETTO_REFUND } from "@/lib/calculator";
 import {
   deleteScenario,
   fetchScenarios,
@@ -40,6 +40,7 @@ function withBaseline(
     palmettoRenewalUsd: current.palmettoRenewalUsd,
     palmettoUtilitiesUsd: current.palmettoUtilitiesUsd,
     palmettoSqft: current.palmettoSqft,
+    palmettoName: current.palmettoName,
   };
 }
 
@@ -154,7 +155,7 @@ export function CalculatorApp({ children }: { children?: React.ReactNode }) {
         type="button"
         onClick={() => setSettingsOpen(true)}
         disabled={!state}
-        aria-label="Configuración de Palmetto Place"
+        aria-label={`Configuración de ${state?.palmettoName ?? DEFAULT_PROPERTY_NAME}`}
         aria-haspopup="dialog"
         className="btn inline-flex size-11 shrink-0 items-center justify-center disabled:opacity-50"
       >
@@ -188,7 +189,7 @@ export function CalculatorApp({ children }: { children?: React.ReactNode }) {
     );
   }
 
-  const verdict = getVerdict(result, input);
+  const verdict = getVerdict(result, input, state.palmettoName);
 
   const activeScenario = scenarios.find((s) => s.id === activeId) ?? null;
 
@@ -274,6 +275,7 @@ export function CalculatorApp({ children }: { children?: React.ReactNode }) {
           palmettoRenewalUsd: state.palmettoRenewalUsd,
           palmettoUtilitiesUsd: state.palmettoUtilitiesUsd,
           palmettoSqft: state.palmettoSqft,
+          palmettoName: state.palmettoName,
         }}
         onChange={patch}
         onClose={() => setSettingsOpen(false)}
@@ -337,11 +339,12 @@ export function CalculatorApp({ children }: { children?: React.ReactNode }) {
               <span className="mt-0.5 shrink-0 rounded-full bg-marginal-wash px-2.5 py-1 text-xs font-medium text-marginal">Modificado</span>
             )}
           </div>
-          <VerdictHero result={result} input={input} />
+          <VerdictHero result={result} input={input} baselineName={state.palmettoName} />
           <CostChart
             result={result}
             leaseMonths={input.leaseMonths}
             palmettoTotalUsd={input.palmettoTotalUsd}
+            baselineName={state.palmettoName}
             tier={verdict.tier}
             overlays={overlays}
           />
@@ -368,7 +371,7 @@ export function CalculatorApp({ children }: { children?: React.ReactNode }) {
               </button>
             ))}
           </div>
-          <ReceiptPanel result={result} input={input} />
+          <ReceiptPanel result={result} input={input} baselineName={state.palmettoName} />
         </div>
 
         <div className="lg:sticky lg:top-6 lg:col-start-1 lg:row-start-3">

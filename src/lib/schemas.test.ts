@@ -24,6 +24,17 @@ const validState = {
 const validScenario = { ...validState, id: 'limite_1715', name: 'Límite' };
 
 describe('stateSchema', () => {
+  it('defaults the baseline name when absent', () => {
+    const parsed = stateSchema.parse(validState);
+    expect(parsed.palmettoName).toBe('Palmetto Place');
+  });
+
+  it('trims a custom baseline name and rejects empty or oversized ones', () => {
+    expect(stateSchema.parse({ ...validState, palmettoName: '  Casa Azul  ' }).palmettoName).toBe('Casa Azul');
+    expect(stateSchema.safeParse({ ...validState, palmettoName: '   ' }).success).toBe(false);
+    expect(stateSchema.safeParse({ ...validState, palmettoName: 'x'.repeat(41) }).success).toBe(false);
+  });
+
   it('accepts a valid state', () => {
     expect(stateSchema.safeParse(validState).success).toBe(true);
   });

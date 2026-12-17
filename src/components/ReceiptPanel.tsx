@@ -10,7 +10,7 @@ function Row({ label, value, strong }: { label: string; value: string; strong?: 
   );
 }
 
-export function ReceiptPanel({ result, input }: { result: CalculatorResult; input: CalculatorInput }) {
+export function ReceiptPanel({ result, input, baselineName }: { result: CalculatorResult; input: CalculatorInput; baselineName: string }) {
   const condo = input.propType === 'condo';
   return (
     <section aria-labelledby="receipt-title" className="text-sm">
@@ -39,7 +39,7 @@ export function ReceiptPanel({ result, input }: { result: CalculatorResult; inpu
       <h3 className="mt-5 text-[13px] font-medium text-fg">Efectivo</h3>
       <dl className="mt-1">
         <Row label="Efectivo total necesario" value={formatUsd(result.totalCashNeeded)} />
-        <Row label="Reintegro Palmetto" value={`-${formatUsd(PALMETTO_REFUND)}`} />
+        <Row label={`Reintegro ${baselineName}`} value={`-${formatUsd(PALMETTO_REFUND)}`} />
         <Row label="Efectivo neto tras reintegro" value={formatUsd(result.netCashAfterRefund)} strong />
       </dl>
 

@@ -185,7 +185,7 @@ export function ControlDeck({ state, onChange }: Props) {
             onChange={(e) => e.target.value && onChange({ moveInDate: e.target.value })}
             className="field mt-1.5 h-11 w-full px-3 text-fg outline-none"
           />
-          <p className="mt-1 text-xs text-muted">Febrero ya está pagado en Palmetto: cada día de traslape es renta doble.</p>
+          <p className="mt-1 text-xs text-muted">Febrero ya está pagado en {state.palmettoName}: cada día de traslape es renta doble.</p>
         </div>
 
         <fieldset>
@@ -213,7 +213,7 @@ export function ControlDeck({ state, onChange }: Props) {
               className="field mt-1 h-11 w-full px-3 text-fg outline-none"
             />
             <p className="mt-1 text-xs text-muted">
-              {perSqft ?? '—'} · Palmetto {palmettoPerSqft ?? '—'} ({state.palmettoSqft} sqft)
+              {perSqft ?? '—'} · {state.palmettoName} {palmettoPerSqft ?? '—'} ({state.palmettoSqft} sqft)
             </p>
           </div>
           <div className="mt-3 grid grid-cols-2 gap-3">

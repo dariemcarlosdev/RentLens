@@ -33,6 +33,7 @@ export const calculatorState = pgTable('calculator_state', {
   palmettoRenewalUsd: doublePrecision('palmetto_renewal_usd').notNull().default(1936.61),
   palmettoUtilitiesUsd: doublePrecision('palmetto_utilities_usd').notNull().default(160),
   palmettoSqft: integer('palmetto_sqft').notNull().default(700),
+  palmettoName: text('palmetto_name').notNull().default('Palmetto Place'),
   ...calculatorColumns,
 });
 

@@ -2,6 +2,7 @@
 import { z } from 'zod';
 import {
   ALLOWED_TERMS,
+  DEFAULT_PROPERTY_NAME,
   getOverlapDays,
   getPalmettoTotal,
   PALMETTO_RENEWAL,
@@ -14,7 +15,7 @@ const MOVE_IN_MIN = '2027-02-01';
 const MOVE_IN_MAX = '2027-03-01';
 const MAX_MONEY_USD = 100_000;
 const MAX_FREE_MONTHS = 24;
-const MAX_NAME_LENGTH = 40;
+export const MAX_NAME_LENGTH = 40;
 const MAX_SQFT = 5000;
 const MAX_ROOMS = 6;
 
@@ -69,6 +70,7 @@ const baselineShape = {
   palmettoRenewalUsd: money.default(PALMETTO_RENEWAL),
   palmettoUtilitiesUsd: money.default(PALMETTO_UTILITIES),
   palmettoSqft: sqft.default(PALMETTO_SQFT),
+  palmettoName: z.string().trim().min(1).max(MAX_NAME_LENGTH).default(DEFAULT_PROPERTY_NAME),
 };
 export const stateSchema = scenarioFieldsSchema.extend(baselineShape);
 
@@ -82,7 +84,9 @@ export const scenarioSchema = scenarioFieldsSchema.extend({
 export type CalculatorState = z.infer<typeof stateSchema>;
 export type ScenarioFields = z.infer<typeof scenarioFieldsSchema>;
 export type Scenario = z.infer<typeof scenarioSchema>;
-export type Baseline = Pick<CalculatorState, 'palmettoRenewalUsd' | 'palmettoUtilitiesUsd' | 'palmettoSqft'>;
+/** Numeric part of the baseline: all that ranking and overlays need. */
+export type PriceBaseline = Pick<CalculatorState, 'palmettoRenewalUsd' | 'palmettoUtilitiesUsd' | 'palmettoSqft'>;
+export type Baseline = PriceBaseline & Pick<CalculatorState, 'palmettoName'>;
 
 /**
  * API/DB use `freeMonths` (legacy backup format); the engine calls it `rawFreeMonths`.
@@ -97,9 +101,10 @@ export function toCalculatorInput(state: ScenarioFields & Partial<Baseline>): Ca
     beds: _beds,
     baths: _baths,
     palmettoSqft: _palmettoSqft,
+    palmettoName: _palmettoName,
     ...rest
   } = state;
-  void [_sqft, _beds, _baths, _palmettoSqft]; // informational: keep out of the engine input
+  void [_sqft, _beds, _baths, _palmettoSqft, _palmettoName]; // informational: keep out of the engine input
   const input: CalculatorInput & Partial<Scenario> = {
     ...rest,
     rawFreeMonths: freeMonths,
