@@ -1,6 +1,7 @@
 import { MIN_REAL_MONTHLY_GAIN_USD, type CalculatorInput, type CalculatorResult } from '@/features/calculation/calculator';
 import { formatMonth, formatSignedUsd, formatUsd } from '@/shared/format';
 import { getVerdict, type VerdictTier } from '@/features/verdict/verdict';
+import { useI18n } from '@/shared/i18n';
 
 // Full class strings so Tailwind can see them at build time.
 const SURFACE: Record<VerdictTier, string> = {
@@ -23,6 +24,7 @@ interface RuleProps {
 }
 
 function Rule({ label, value, passed, fill, limit }: RuleProps) {
+  const { t } = useI18n();
   return (
     <li>
       <div className="flex items-start justify-between gap-3 text-sm">
@@ -41,7 +43,7 @@ function Rule({ label, value, passed, fill, limit }: RuleProps) {
           </svg>
           <span>
             {label}
-            <span className="sr-only">{passed ? ': cumple' : ': no cumple'}</span>
+            <span className="sr-only">{passed ? t.hero.pass : t.hero.fail}</span>
           </span>
         </span>
         <span className="shrink-0 font-medium tabular-nums">{value}</span>
@@ -58,7 +60,8 @@ function Rule({ label, value, passed, fill, limit }: RuleProps) {
 }
 
 export function VerdictHero({ result, input, baselineName }: { result: CalculatorResult; input: CalculatorInput; baselineName: string }) {
-  const verdict = getVerdict(result, input, baselineName);
+  const { t } = useI18n();
+  const verdict = getVerdict(result, input, baselineName, t.verdict);
   const { leaseMonths } = input;
   const { netMonthlyReal, netTerm, sunkCost, beMonth } = result;
 
@@ -80,19 +83,19 @@ export function VerdictHero({ result, input, baselineName }: { result: Calculato
 
       <div className="mt-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-t border-brass pt-5">
         <div>
-          <p className="text-sm text-muted">Ganancia neta real vs. renovar</p>
+          <p className="text-sm text-muted">{t.hero.gain}</p>
           <p className={`mt-1 font-display font-semibold tabular-nums leading-none tracking-tight ${TONE_TEXT[verdict.tier]}`}>
             <span className="text-5xl sm:text-6xl">{formatSignedUsd(netMonthlyReal)}</span>
-            <span className="ml-1.5 text-lg font-medium text-muted">al mes</span>
+            <span className="ml-1.5 text-lg font-medium text-muted">{t.hero.perMonth}</span>
           </p>
         </div>
         <dl className="flex gap-6 text-sm">
           <div>
-            <dt className="text-muted">Neto en {leaseMonths} meses</dt>
+            <dt className="text-muted">{t.hero.netInMonths(leaseMonths)}</dt>
             <dd className="mt-0.5 font-medium tabular-nums">{formatSignedUsd(netTerm)}</dd>
           </div>
           <div>
-            <dt className="text-muted">Costo hundido</dt>
+            <dt className="text-muted">{t.hero.sunk}</dt>
             <dd className="mt-0.5 font-medium tabular-nums">{formatUsd(sunkCost)}</dd>
           </div>
         </dl>
@@ -101,18 +104,18 @@ export function VerdictHero({ result, input, baselineName }: { result: Calculato
       <p className="mt-4 text-sm leading-relaxed text-muted">{verdict.detail}</p>
 
       <div className="mt-5 border-t border-fg/10 pt-4">
-        <h3 className="text-[13px] font-medium text-muted">Para que compense se deben cumplir ambas</h3>
+        <h3 className="text-[13px] font-medium text-muted">{t.hero.rulesTitle}</h3>
         <ul className="mt-3 space-y-4">
           <Rule
-            label={`Ganancia real de al menos ${formatUsd(MIN_REAL_MONTHLY_GAIN_USD)} al mes`}
-            value={`${formatSignedUsd(netMonthlyReal)} de ${formatUsd(MIN_REAL_MONTHLY_GAIN_USD)}`}
+            label={t.hero.ruleGain(formatUsd(MIN_REAL_MONTHLY_GAIN_USD))}
+            value={t.hero.ruleGainValue(formatSignedUsd(netMonthlyReal), formatUsd(MIN_REAL_MONTHLY_GAIN_USD))}
             passed={gainPassed}
             fill={netMonthlyReal / MIN_REAL_MONTHLY_GAIN_USD}
             limit={1}
           />
           <Rule
-            label="Recuperas el gasto en la primera mitad del contrato"
-            value={recovers ? `Mes ${formatMonth(beMonth)} de ${formatMonth(maxBreakEven)}` : 'Nunca se recupera'}
+            label={t.hero.ruleBreakEven}
+            value={recovers ? t.hero.breakEvenValue(formatMonth(beMonth), formatMonth(maxBreakEven)) : t.hero.neverRecovers}
             passed={breakEvenPassed}
             fill={recovers ? beMonth / leaseMonths : 1}
             limit={0.5}

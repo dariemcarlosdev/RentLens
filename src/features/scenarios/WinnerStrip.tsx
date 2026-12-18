@@ -3,6 +3,7 @@
 import { useMemo, type ReactNode } from "react";
 import { formatMonth, formatSignedUsd, formatUsd } from "@/shared/format";
 import type { PriceBaseline } from "@/features/settings/schema";
+import { useI18n } from "@/shared/i18n";
 import { getWinnerState, MIN_LEAD_USD, rankScenarios, type RankedScenario } from "./ranking";
 import type { Scenario } from "./schema";
 
@@ -37,6 +38,8 @@ function Stat({ label, children, tone }: { label: string; children: ReactNode; t
 
 /** Cross-scenario answer: which saved property wins. Secondary to VerdictHero, which judges the active one. */
 export function WinnerStrip({ scenarios, baseline, activeId, activeNet, dirty, onSelect }: WinnerStripProps) {
+  const { t } = useI18n();
+  const w = t.winner;
   const { palmettoRenewalUsd, palmettoUtilitiesUsd, palmettoSqft, palmettoLeaseEndDate } = baseline;
   const state = useMemo(
     () => getWinnerState(rankScenarios(scenarios, { palmettoRenewalUsd, palmettoUtilitiesUsd, palmettoSqft, palmettoLeaseEndDate }), activeId),
@@ -50,19 +53,19 @@ export function WinnerStrip({ scenarios, baseline, activeId, activeNet, dirty, o
 
   const title =
     state.kind === "tie"
-      ? `Empate técnico: ${state.leaders[0].scenario.name} y ${state.leaders[1].scenario.name}`
+      ? w.tie(state.leaders[0].scenario.name, state.leaders[1].scenario.name)
       : state.kind === "active"
-        ? `${state.winner.scenario.name} es tu mejor opción`
-        : `Mejor opción: ${state.winner.scenario.name}`;
+        ? w.isBest(state.winner.scenario.name)
+        : w.best(state.winner.scenario.name);
 
   const note =
     state.kind === "tie"
-      ? `Menos de ${formatUsd(MIN_LEAD_USD)}/mes los separa: ${formatSignedUsd(state.leaders[0].net)}/mes reales cada una.`
+      ? w.tieNote(formatUsd(MIN_LEAD_USD), formatSignedUsd(state.leaders[0].net))
       : null;
 
   return (
     <section
-      aria-label="Mejor escenario guardado"
+      aria-label={w.region}
       className="flex flex-col gap-4 rounded-lg border border-line bg-surface p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:px-5"
     >
       <div className="min-w-0">
@@ -74,26 +77,26 @@ export function WinnerStrip({ scenarios, baseline, activeId, activeNet, dirty, o
             {title}
             {state.kind === "active" && dirty && (
               <span
-                title="Las cifras son las del escenario guardado, no las de la pantalla."
+                title={w.modifiedTitle}
                 className="ml-2 inline-block rounded-full bg-marginal-wash px-2.5 py-1 align-middle text-xs font-medium tracking-normal text-marginal"
               >
-                Modificado
+                {w.modified}
               </span>
             )}
           </p>
         </div>
         {winner ? (
           <dl className={`mt-3 grid gap-x-5 gap-y-3 pl-[1.875rem] sm:flex sm:flex-wrap sm:gap-x-8 ${lead > 0 ? "grid-cols-2" : "grid-cols-3"}`}>
-            <Stat label="Neto real">
+            <Stat label={w.netReal}>
               {formatSignedUsd(winner.net)}
-              <span className="font-normal text-muted">/mes</span>
+              <span className="font-normal text-muted">{w.perMonth}</span>
             </Stat>
-            <Stat label="Equilibrio">{Number.isFinite(winner.beMonth) ? `Mes ${formatMonth(winner.beMonth)}` : "—"}</Stat>
-            <Stat label="Plazo">{winner.scenario.leaseMonths} meses</Stat>
+            <Stat label={w.breakEven}>{Number.isFinite(winner.beMonth) ? w.month(formatMonth(winner.beMonth)) : "—"}</Stat>
+            <Stat label={w.term}>{w.months(winner.scenario.leaseMonths)}</Stat>
             {lead > 0 && (
-              <Stat label="Vs. el actual" tone="text-yes">
+              <Stat label={w.vsCurrent} tone="text-yes">
                 {formatSignedUsd(lead)}
-                <span className="font-normal">/mes</span>
+                <span className="font-normal">{w.perMonth}</span>
               </Stat>
             )}
           </dl>
@@ -102,7 +105,7 @@ export function WinnerStrip({ scenarios, baseline, activeId, activeNet, dirty, o
         )}
         {winner && !winner.compensates && (
           <p className="mt-2 pl-[1.875rem] text-sm text-muted">
-            Mayor neto, pero no compensa: el equilibrio supera la mitad del plazo.
+            {w.noCompensa}
           </p>
         )}
       </div>
@@ -110,10 +113,10 @@ export function WinnerStrip({ scenarios, baseline, activeId, activeNet, dirty, o
         <button
           type="button"
           onClick={() => onSelect(state.winner.scenario)}
-          aria-label={`Cargar ${state.winner.scenario.name}`}
+          aria-label={w.loadAria(state.winner.scenario.name)}
           className="btn min-h-11 shrink-0 px-5 text-sm font-medium"
         >
-          Cargar
+          {w.load}
         </button>
       )}
     </section>

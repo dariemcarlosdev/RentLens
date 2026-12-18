@@ -5,6 +5,7 @@ import { clamp, labelClass, Stepper } from '@/shared/ui/Stepper';
 import { ALLOWED_TERMS, getOverlapDays } from '@/features/calculation/calculator';
 import { formatRentPerSqft } from '@/shared/format';
 import type { CalculatorState } from '@/features/state/schema';
+import { useI18n, type Messages } from '@/shared/i18n';
 
 type NumericKey = 'baseRentUsd' | 'freeMonths' | 'addMonthlyFeesUsd' | 'moveInFeesUsd' | 'appFeeUsd' | 'adminFeeUsd' | 'physicalMoveUsd';
 
@@ -13,45 +14,15 @@ interface Props {
   onChange: (patch: Partial<CalculatorState>) => void;
 }
 
-const FIELDS: { key: NumericKey; label: string; max: number; step: number; hint?: string }[] = [
-  { key: 'baseRentUsd', label: 'Renta base', max: 10000, step: 5, hint: 'USD / mes' },
-  { key: 'freeMonths', label: 'Meses gratis', max: 6, step: 0.5, hint: 'meses' },
-  { key: 'addMonthlyFeesUsd', label: 'Cargos extra', max: 2000, step: 5, hint: 'USD / mes' },
-  { key: 'moveInFeesUsd', label: 'Move-in / depósito', max: 5000, step: 5 },
-  { key: 'appFeeUsd', label: 'Application fee', max: 1000, step: 1 },
-  { key: 'adminFeeUsd', label: 'Admin fee', max: 2000, step: 5 },
-  { key: 'physicalMoveUsd', label: 'Mudanza física', max: 5000, step: 25 },
+const FIELDS: { key: NumericKey; label: keyof Messages['deck']; max: number; step: number; hint?: 'usdPerMonth' | 'months' }[] = [
+  { key: 'baseRentUsd', label: 'baseRent', max: 10000, step: 5, hint: 'usdPerMonth' },
+  { key: 'freeMonths', label: 'freeMonths', max: 6, step: 0.5, hint: 'months' },
+  { key: 'addMonthlyFeesUsd', label: 'extraFees', max: 2000, step: 5, hint: 'usdPerMonth' },
+  { key: 'moveInFeesUsd', label: 'moveInDeposit', max: 5000, step: 5 },
+  { key: 'appFeeUsd', label: 'appFee', max: 1000, step: 1 },
+  { key: 'adminFeeUsd', label: 'adminFee', max: 2000, step: 5 },
+  { key: 'physicalMoveUsd', label: 'physicalMove', max: 5000, step: 25 },
 ];
-
-const PROP_INFO = {
-  complex: {
-    label: 'Complejo',
-    title: 'Complejo residencial',
-    rows: [
-      ['Alquila', 'empresa administradora (ej. Cortland, Casa Vera, Amelia)'],
-      ['Al entrar', '1.er mes + depósito reducido (≈ $300–$500 según crédito)'],
-      ['Move-in fee', 'funciona como depósito reembolsable al salir'],
-      ['Promociones', 'frecuentes (4–6 semanas o 1 mes gratis)'],
-      ['Aprobación', 'rápida (24–72 horas)'],
-    ],
-  },
-  condo: {
-    label: 'Condominio',
-    title: 'Condominio (HOA / dueño)',
-    rows: [
-      ['Alquila', 'propietario individual sujeto a una asociación (HOA)'],
-      ['Al entrar', '3 meses (1.er mes + último mes + 1 mes de depósito)'],
-      ['Move-in fee', 'tarifa de asociación/HOA no reembolsable'],
-      ['Promociones', 'raras (precio directo mensual)'],
-      ['Aprobación', 'más lenta (1–3 semanas, comité de HOA)'],
-    ],
-  },
-} as const;
-
-function formatIsoDate(iso: string) {
-  const [year, month, day] = iso.split('-');
-  return `${day}/${month}/${year}`;
-}
 
 interface SwitchRowProps {
   id: string;
@@ -85,6 +56,7 @@ function SwitchRow({ id, label, hint, checked, onToggle }: SwitchRowProps) {
 }
 
 export function ControlDeck({ state, onChange }: Props) {
+  const { t } = useI18n();
   const dateId = useId();
   const typeId = useId();
   const sqftId = useId();
@@ -92,7 +64,7 @@ export function ControlDeck({ state, onChange }: Props) {
     paysDoubleRent: state.paysDoubleRent,
     prorateEntryMonth: state.prorateEntryMonth,
   });
-  const leaseEnd = formatIsoDate(state.palmettoLeaseEndDate);
+  const leaseEnd = t.format.isoDate(...(state.palmettoLeaseEndDate.split('-') as [string, string, string]));
   const perSqft = formatRentPerSqft(state.baseRentUsd, state.sqft);
   const palmettoPerSqft = formatRentPerSqft(state.palmettoRenewalUsd, state.palmettoSqft);
   const seg = (active: boolean) =>
@@ -102,15 +74,15 @@ export function ControlDeck({ state, onChange }: Props) {
   return (
     <section aria-labelledby="deck-title">
       <h2 id="deck-title" className="font-display text-lg font-semibold tracking-tight">
-        Desglose de entrada
+        {t.deck.title}
       </h2>
 
       <div className="mt-4 grid gap-5">
         <fieldset>
-          <legend className={labelClass}>Tipo de propiedad</legend>
-          <div role="radiogroup" aria-label="Tipo de propiedad" className={`${group} relative`}>
+          <legend className={labelClass}>{t.deck.propType}</legend>
+          <div role="radiogroup" aria-label={t.deck.propType} className={`${group} relative`}>
             {(['complex', 'condo'] as const).map((type) => {
-              const info = PROP_INFO[type];
+              const info = t.deck[type];
               const tipId = `${typeId}-${type}`;
               return (
                 <div key={type} className="group/seg flex flex-1">
@@ -146,11 +118,11 @@ export function ControlDeck({ state, onChange }: Props) {
         </fieldset>
 
         <fieldset>
-          <legend className={labelClass}>Plazo del contrato</legend>
-          <div role="radiogroup" aria-label="Plazo del contrato en meses" className={group}>
+          <legend className={labelClass}>{t.deck.term}</legend>
+          <div role="radiogroup" aria-label={t.deck.termAria} className={group}>
             {ALLOWED_TERMS.map((term) => (
               <button key={term} type="button" role="radio" aria-checked={state.leaseMonths === term} className={seg(state.leaseMonths === term)} onClick={() => onChange({ leaseMonths: term })}>
-                {term}m
+                {term}{t.deck.termUnit}
               </button>
             ))}
           </div>
@@ -159,10 +131,10 @@ export function ControlDeck({ state, onChange }: Props) {
         <div>
           <div className="flex items-baseline justify-between">
             <label htmlFor={dateId} className={labelClass}>
-              Fecha de entrada
+              {t.deck.moveInDate}
             </label>
             <span aria-live="polite" className={`rounded-full px-2 py-0.5 text-xs font-medium ${overlap > 0 ? 'bg-marginal-wash text-marginal' : 'bg-yes-wash text-yes'}`}>
-              {overlap > 0 ? `${overlap}d ${state.paysDoubleRent ? 'doble' : 'prorrata'}` : '0d'}
+              {overlap > 0 ? (state.paysDoubleRent ? t.deck.overlapDouble(overlap) : t.deck.overlapProrated(overlap)) : t.deck.overlapNone}
             </span>
           </div>
           <input
@@ -174,34 +146,34 @@ export function ControlDeck({ state, onChange }: Props) {
           />
           <SwitchRow
             id={`${dateId}-double`}
-            label="Doble renta en el traslape"
+            label={t.deck.doubleLabel}
             checked={state.paysDoubleRent}
             onToggle={() => onChange({ paysDoubleRent: !state.paysDoubleRent })}
             hint={
               state.paysDoubleRent
-                ? `${state.palmettoName} sigue cobrando hasta el ${leaseEnd}: cada día de traslape es renta doble.`
-                : 'Dejo mi unidad actual al entrar (mismo complejo): no hay renta doble.'
+                ? t.deck.doubleOn(state.palmettoName, leaseEnd)
+                : t.deck.doubleOff
             }
           />
           <SwitchRow
             id={`${dateId}-prorate`}
-            label="Prorratear el mes de entrada"
+            label={t.deck.prorateLabel}
             checked={state.prorateEntryMonth}
             onToggle={() => onChange({ prorateEntryMonth: !state.prorateEntryMonth })}
             hint={
               state.prorateEntryMonth
-                ? 'La nueva unidad cobra los días que faltan del mes de entrada.'
-                : 'La nueva unidad empieza a cobrar el día 1 del mes siguiente.'
+                ? t.deck.prorateOn
+                : t.deck.prorateOff
             }
           />
         </div>
 
         <fieldset>
-          <legend className={labelClass}>Unidad</legend>
+          <legend className={labelClass}>{t.deck.unit}</legend>
           <div className="mt-1.5">
             <div className="flex items-baseline justify-between">
               <label htmlFor={sqftId} className="text-xs text-muted">
-                Tamaño
+                {t.deck.size}
               </label>
               <span className="text-xs text-muted">sqft</span>
             </div>
@@ -212,7 +184,7 @@ export function ControlDeck({ state, onChange }: Props) {
               min={1}
               max={5000}
               step={10}
-              placeholder="Sin dato"
+              placeholder={t.deck.noData}
               value={state.sqft ?? ''}
               onChange={(e) => {
                 const raw = e.target.valueAsNumber;
@@ -225,14 +197,14 @@ export function ControlDeck({ state, onChange }: Props) {
             </p>
           </div>
           <div className="mt-3 grid grid-cols-2 gap-3">
-            <Stepper label="Camas" max={6} step={1} value={state.beds} onChange={(v) => onChange({ beds: Math.round(v) })} />
-            <Stepper label="Baños" min={0.5} max={6} step={0.5} value={state.baths} onChange={(v) => onChange({ baths: v })} />
+            <Stepper label={t.deck.beds} max={6} step={1} value={state.beds} onChange={(v) => onChange({ beds: Math.round(v) })} />
+            <Stepper label={t.deck.baths} min={0.5} max={6} step={0.5} value={state.baths} onChange={(v) => onChange({ baths: v })} />
           </div>
         </fieldset>
 
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
           {FIELDS.map((f) => (
-            <Stepper key={f.key} label={f.label} hint={f.hint} max={f.max} step={f.step} value={state[f.key]} onChange={(v) => onChange({ [f.key]: v })} />
+            <Stepper key={f.key} label={t.deck[f.label] as string} hint={f.hint ? t.deck[f.hint] : undefined} max={f.max} step={f.step} value={state[f.key]} onChange={(v) => onChange({ [f.key]: v })} />
           ))}
         </div>
       </div>

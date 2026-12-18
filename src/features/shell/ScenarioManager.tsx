@@ -6,6 +6,7 @@ import { rankScenarios } from '@/features/scenarios/ranking';
 import { scenarioFieldsSchema, type Scenario, type ScenarioFields } from '@/features/scenarios/schema';
 import { DEFAULT_STATE, type CalculatorState } from '@/features/state/schema';
 import type { VerdictTier } from '@/features/verdict/verdict';
+import { useI18n } from '@/shared/i18n';
 
 interface Props {
   scenarios: Scenario[];
@@ -35,11 +36,6 @@ const STATE_KEYS = Object.keys(scenarioFieldsSchema.shape) as (keyof ScenarioFie
 const UNDO_MS = 5000;
 
 const TONE_DOT: Record<VerdictTier, string> = { yes: 'bg-yes', marginal: 'bg-marginal', no: 'bg-no' };
-const TONE_LABEL: Record<VerdictTier, string> = {
-  yes: 'Compensa mudarse',
-  marginal: 'No compensa solo por dinero',
-  no: 'No compensa',
-};
 
 export function sameState(a: ScenarioFields, b: ScenarioFields): boolean {
   return STATE_KEYS.every((key) => a[key] === b[key]);
@@ -56,6 +52,8 @@ function Icon({ children, className = 'h-4 w-4' }: { children: React.ReactNode; 
 const action = 'btn h-11 px-4 text-sm font-medium';
 
 export function ScenarioManager({ scenarios, activeId, state, busy, onSelect, onRestore, onSaveNew, onUpdate, onNewDraft, onEdit, onDelete }: Props) {
+  const { t } = useI18n();
+  const m = t.manager;
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [name, setName] = useState('');
@@ -79,8 +77,8 @@ export function ScenarioManager({ scenarios, activeId, state, busy, onSelect, on
     [scenarios, palmettoRenewalUsd, palmettoUtilitiesUsd, palmettoSqft, palmettoLeaseEndDate],
   );
   const sections = [
-    { key: 'properties', label: 'Propiedades', rows: ranking.properties },
-    { key: 'references', label: 'Referencias', rows: ranking.references },
+    { key: 'properties', label: m.properties, rows: ranking.properties },
+    { key: 'references', label: m.references, rows: ranking.references },
   ].filter((section) => section.rows.length > 0);
 
   useEffect(() => {
@@ -150,7 +148,7 @@ export function ScenarioManager({ scenarios, activeId, state, busy, onSelect, on
   };
 
   const newDraft = () => {
-    if (!sameState(state, DEFAULT_STATE)) setUndo({ name: 'Nuevo borrador', state, activeId });
+    if (!sameState(state, DEFAULT_STATE)) setUndo({ name: m.newDraft, state, activeId });
     onNewDraft();
     close();
   };
@@ -178,7 +176,7 @@ export function ScenarioManager({ scenarios, activeId, state, busy, onSelect, on
   return (
     <section aria-labelledby="scn-title">
       <h2 id="scn-title" className="font-display text-lg font-semibold tracking-tight">
-        Escenarios
+        {m.title}
       </h2>
 
       <div className="mt-3 flex gap-2">
@@ -196,8 +194,8 @@ export function ScenarioManager({ scenarios, activeId, state, busy, onSelect, on
             className="field flex h-11 w-full items-center justify-between gap-3 px-3 text-left text-sm text-fg"
           >
             <span className="flex min-w-0 items-center gap-2">
-              <span className={`truncate ${active ? 'font-medium' : 'text-muted'}`}>{active ? active.name : scenarios.length > 0 ? 'Elegir escenario' : 'Sin escenarios guardados'}</span>
-              {dirty && <span className="shrink-0 rounded-full bg-marginal-wash px-2 py-0.5 text-xs font-medium text-marginal">Sin guardar</span>}
+              <span className={`truncate ${active ? 'font-medium' : 'text-muted'}`}>{active ? active.name : scenarios.length > 0 ? m.choose : m.none}</span>
+              {dirty && <span className="shrink-0 rounded-full bg-marginal-wash px-2 py-0.5 text-xs font-medium text-marginal">{m.unsaved}</span>}
             </span>
             <Icon className={`h-4 w-4 shrink-0 text-muted transition-transform ${open ? 'rotate-180' : ''}`}>
               <path d="M4 6l4 4 4-4" />
@@ -211,12 +209,12 @@ export function ScenarioManager({ scenarios, activeId, state, busy, onSelect, on
                 ref={panelRef}
                 tabIndex={-1}
                 role="dialog"
-                aria-label="Escenarios guardados"
+                aria-label={m.dialog}
                 onKeyDown={onPanelKeyDown}
                 className="fixed inset-x-0 bottom-0 z-40 max-h-[80dvh] overflow-y-auto rounded-t-2xl border border-line-strong bg-surface pb-[env(safe-area-inset-bottom)] shadow-lg sm:absolute sm:inset-x-auto sm:bottom-auto sm:left-0 sm:top-full sm:mt-2 sm:max-h-[26rem] sm:w-[min(30rem,100%)] sm:rounded-xl sm:pb-0"
               >
                 {scenarios.length === 0 ? (
-                  <p className="px-4 py-5 text-sm text-muted">Sin escenarios. Guarda el actual para compararlo después.</p>
+                  <p className="px-4 py-5 text-sm text-muted">{m.empty}</p>
                 ) : (
                   <div className="p-1.5">
                     {active && (
@@ -230,7 +228,7 @@ export function ScenarioManager({ scenarios, activeId, state, busy, onSelect, on
                         <Icon>
                           <path d="M8 3.5v9M3.5 8h9" />
                         </Icon>
-                        Nuevo borrador
+                        {m.newDraft}
                       </button>
                     )}
                     {sections.map((section) => (
@@ -248,7 +246,7 @@ export function ScenarioManager({ scenarios, activeId, state, busy, onSelect, on
                           {renamingId === scenario.id ? (
                             <>
                               <label htmlFor="scn-rename" className="sr-only">
-                                Nuevo nombre de {scenario.name}
+                                {m.renameLabel(scenario.name)}
                               </label>
                               <input
                                 id="scn-rename"
@@ -276,19 +274,19 @@ export function ScenarioManager({ scenarios, activeId, state, busy, onSelect, on
                                 onClick={() => commitRename(scenario)}
                                 className="btn btn-primary h-11 shrink-0 px-3 text-sm font-medium"
                               >
-                                Guardar
+                                {m.save}
                               </button>
                               <button type="button" onClick={() => setRenamingId(null)} className="btn h-11 shrink-0 px-3 text-sm font-medium">
-                                Cancelar
+                                {m.cancel}
                               </button>
                               <label className="flex min-h-11 basis-full items-center gap-2 px-3 text-sm text-muted">
                                 <input type="checkbox" checked={renameReference} onChange={(e) => setRenameReference(e.target.checked)} className="h-4 w-4" />
-                                Es referencia (meta de renta, no un apartamento real)
+                                {m.isReference}
                               </label>
                             </>
                           ) : confirming ? (
                             <>
-                              <p className="min-w-0 flex-1 truncate px-3 text-sm">¿Eliminar «{scenario.name}»?</p>
+                              <p className="min-w-0 flex-1 truncate px-3 text-sm">{m.confirmDelete(scenario.name)}</p>
                               <button
                                 type="button"
                                 data-row
@@ -299,10 +297,10 @@ export function ScenarioManager({ scenarios, activeId, state, busy, onSelect, on
                                 }}
                                 className="btn h-11 shrink-0 !border-no !bg-no px-3 text-sm font-medium !text-white"
                               >
-                                Eliminar
+                                {m.delete}
                               </button>
                               <button type="button" data-row onClick={() => setConfirmId(null)} className="btn h-11 shrink-0 px-3 text-sm font-medium">
-                                Cancelar
+                                {m.cancel}
                               </button>
                             </>
                           ) : (
@@ -323,13 +321,13 @@ export function ScenarioManager({ scenarios, activeId, state, busy, onSelect, on
                                       {scenario.beds}/{scenario.baths}
                                       {scenario.sqft ? ` · ${scenario.sqft} sqft` : ''}
                                     </span>
-                                    {isBest && <span className="shrink-0 rounded-full bg-fg px-2 py-0.5 text-xs font-medium text-white">Mejor</span>}
+                                    {isBest && <span className="shrink-0 rounded-full bg-fg px-2 py-0.5 text-xs font-medium text-white">{m.best}</span>}
                                   </span>
                                   <span className="block truncate text-[13px] tabular-nums text-muted">
-                                    {scenario.propType === 'condo' ? 'Condo · ' : ''}
-                                    {scenario.leaseMonths}m · {formatUsd(scenario.baseRentUsd)} · {formatSignedUsd(net)}/mes
-                                    {isBest && ranking.best ? ` · ${formatSignedUsd(ranking.best.lead)} vs. siguiente` : ''}
-                                    <span className="sr-only"> · {TONE_LABEL[tier]}</span>
+                                    {scenario.propType === 'condo' ? m.condo : ''}
+                                    {m.rowMeta(scenario.leaseMonths, formatUsd(scenario.baseRentUsd), formatSignedUsd(net))}
+                                    {isBest && ranking.best ? m.vsNext(formatSignedUsd(ranking.best.lead)) : ''}
+                                    <span className="sr-only"> · {m.tone[tier]}</span>
                                   </span>
                                 </span>
                                 {isActive && (
@@ -341,7 +339,7 @@ export function ScenarioManager({ scenarios, activeId, state, busy, onSelect, on
                               <button
                                 type="button"
                                 data-row
-                                aria-label={`Renombrar ${scenario.name}`}
+                                aria-label={m.renameAria(scenario.name)}
                                 disabled={busy}
                                 onClick={() => startRename(scenario)}
                                 className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-surface-2 hover:text-fg disabled:opacity-40"
@@ -353,7 +351,7 @@ export function ScenarioManager({ scenarios, activeId, state, busy, onSelect, on
                               <button
                                 type="button"
                                 data-row
-                                aria-label={`Eliminar ${scenario.name}`}
+                                aria-label={m.deleteAria(scenario.name)}
                                 disabled={busy}
                                 onClick={() => {
                                   setRenamingId(null);
@@ -382,7 +380,7 @@ export function ScenarioManager({ scenarios, activeId, state, busy, onSelect, on
 
         {dirty && (
           <button type="button" className={`${action} btn-primary shrink-0`} disabled={busy} onClick={update}>
-            Actualizar
+            {m.update}
           </button>
         )}
 
@@ -393,8 +391,8 @@ export function ScenarioManager({ scenarios, activeId, state, busy, onSelect, on
             type="button"
             aria-expanded={saving}
             aria-controls="scn-save"
-            aria-label={active ? 'Guardar como nuevo escenario' : undefined}
-            title={active ? 'Guardar como nuevo' : undefined}
+            aria-label={active ? m.saveAsNewAria : undefined}
+            title={active ? m.saveAsNewTitle : undefined}
             disabled={busy}
             onClick={toggleSave}
             className={active ? 'btn flex h-11 w-11 shrink-0 items-center justify-center' : `${action} btn-primary shrink-0`}
@@ -404,7 +402,7 @@ export function ScenarioManager({ scenarios, activeId, state, busy, onSelect, on
                 <path d="M8 3.5v9M3.5 8h9" />
               </Icon>
             ) : (
-              'Guardar'
+              m.save
             )}
           </button>
         )}
@@ -421,14 +419,14 @@ export function ScenarioManager({ scenarios, activeId, state, busy, onSelect, on
           }}
         >
           <label htmlFor="scn-name" className="sr-only">
-            Nombre del escenario
+            {m.scenarioName}
           </label>
           <input
             id="scn-name"
             autoFocus
             value={name}
             maxLength={40}
-            placeholder="Nombre del escenario"
+            placeholder={m.scenarioName}
             onChange={(e) => setName(e.target.value)}
             onKeyDown={(e) => {
               if (e.key !== 'Enter') return;
@@ -438,14 +436,14 @@ export function ScenarioManager({ scenarios, activeId, state, busy, onSelect, on
             className="field h-11 min-w-0 flex-1 px-3 text-fg outline-none placeholder:text-muted"
           />
           <button type="button" className={`${action} btn-primary`} disabled={busy || !name.trim()} onClick={saveNew}>
-            Guardar
+            {m.save}
           </button>
           <button type="button" className={action} onClick={closeSave}>
-            Cancelar
+            {m.cancel}
           </button>
           <label className="flex min-h-11 basis-full items-center gap-2 text-sm text-muted">
             <input type="checkbox" checked={saveAsReference} onChange={(e) => setSaveAsReference(e.target.checked)} className="h-4 w-4" />
-            Es referencia (meta de renta, no un apartamento real)
+            {m.isReference}
           </label>
         </div>
       )}
@@ -455,7 +453,7 @@ export function ScenarioManager({ scenarios, activeId, state, busy, onSelect, on
           role="status"
           className="fixed bottom-[calc(env(safe-area-inset-bottom)+1rem)] left-1/2 z-50 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-3 rounded-lg bg-fg py-1.5 pl-4 pr-1.5 text-sm text-white shadow-lg"
         >
-          <span className="min-w-0 truncate">Cargado «{undo.name}»</span>
+          <span className="min-w-0 truncate">{m.loaded(undo.name)}</span>
           <button
             type="button"
             className="min-h-11 shrink-0 rounded-md px-3 font-medium underline underline-offset-2 hover:bg-white/10"
@@ -464,7 +462,7 @@ export function ScenarioManager({ scenarios, activeId, state, busy, onSelect, on
               setUndo(null);
             }}
           >
-            Deshacer
+            {m.undo}
           </button>
         </div>
       )}

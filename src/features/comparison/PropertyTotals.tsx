@@ -1,4 +1,5 @@
 import { formatSignedUsd, formatUsd } from '@/shared/format';
+import { useI18n } from '@/shared/i18n';
 import { rankProperties, type ScenarioOverlay } from '@/features/comparison/overlays';
 
 interface Props {
@@ -13,6 +14,7 @@ interface Props {
  * growing: the chart under it never jumps. Scroll chaining stays on so a finger at the end keeps moving the page.
  */
 export function PropertyTotals({ overlays }: Props) {
+  const { t } = useI18n();
   const ranked = rankProperties(overlays);
   if (ranked.length === 0) return null;
 
@@ -21,23 +23,23 @@ export function PropertyTotals({ overlays }: Props) {
   return (
     <div className="mt-5">
       <div className="flex items-baseline justify-between gap-3">
-        <h3 className="font-display text-[15px] font-semibold tracking-tight">Otras propiedades guardadas</h3>
+        <h3 className="font-display text-[15px] font-semibold tracking-tight">{t.totals.title}</h3>
         <span className="text-xs tabular-nums text-muted">{ranked.length}</span>
       </div>
-      <p className="text-[13px] text-muted">Ordenadas por ganancia mensual, cada una a su plazo.</p>
+      <p className="text-[13px] text-muted">{t.totals.subtitle}</p>
 
       <div
         role="region"
-        aria-label="Propiedades guardadas, gasto total a su plazo"
+        aria-label={t.totals.region}
         tabIndex={0}
         className="mt-2 max-h-72 overflow-y-auto rounded-md [scrollbar-width:thin]"
       >
         <table className="w-full border-separate border-spacing-0 text-sm">
           <thead className="sticky top-0 z-10 bg-bg text-left text-xs font-medium text-muted">
             <tr>
-              <th scope="col" className="border-b border-line-strong py-1.5 pr-3 font-medium">Propiedad</th>
-              <th scope="col" className="whitespace-nowrap border-b border-line-strong px-3 py-1.5 text-right font-medium">Gasto total</th>
-              <th scope="col" className="w-[6.5rem] whitespace-nowrap border-b border-line-strong py-1.5 pl-3 text-right font-medium sm:w-32">Vs. renovar</th>
+              <th scope="col" className="border-b border-line-strong py-1.5 pr-3 font-medium">{t.totals.colProperty}</th>
+              <th scope="col" className="whitespace-nowrap border-b border-line-strong px-3 py-1.5 text-right font-medium">{t.totals.colTotal}</th>
+              <th scope="col" className="w-[6.5rem] whitespace-nowrap border-b border-line-strong py-1.5 pl-3 text-right font-medium sm:w-32">{t.totals.colVs}</th>
             </tr>
           </thead>
           <tbody>
@@ -48,7 +50,7 @@ export function PropertyTotals({ overlays }: Props) {
                 <tr key={overlay.id}>
                   <th scope="row" className="w-full max-w-0 border-b border-line py-2.5 pr-3 text-left font-normal">
                     <span className="block truncate font-medium" title={overlay.name}>{overlay.name}</span>
-                    <span className="block text-xs text-muted">{overlay.leaseMonths} meses</span>
+                    <span className="block text-xs text-muted">{t.totals.months(overlay.leaseMonths)}</span>
                   </th>
                   <td className="whitespace-nowrap border-b border-line px-3 py-2.5 text-right font-medium tabular-nums">
                     {formatUsd(overlay.moveTotalUsd)}

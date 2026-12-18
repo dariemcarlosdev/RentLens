@@ -137,3 +137,14 @@ describe('unit details (sqft, beds, baths) in state', () => {
   });
 });
 
+
+describe('stateSchema locale', () => {
+  it('defaults to es and accepts en', () => {
+    expect(DEFAULT_STATE.locale).toBe('es');
+    const rest: Record<string, unknown> = { ...DEFAULT_STATE };
+    delete rest.locale;
+    expect(stateSchema.parse(rest).locale).toBe('es');
+    expect(stateSchema.parse({ ...rest, locale: 'en' }).locale).toBe('en');
+    expect(stateSchema.safeParse({ ...rest, locale: 'fr' }).success).toBe(false);
+  });
+});

@@ -1,17 +1,6 @@
-const BENEFITS = [
-  {
-    title: "Ganancia mensual real",
-    body: "Lo que de verdad ahorras cada mes, ya descontados todos los costos de entrada.",
-  },
-  {
-    title: "Efectivo del día uno",
-    body: "Cuánto necesitas el día de la mudanza y cuánto te devuelven con el reintegro.",
-  },
-  {
-    title: "Punto de equilibrio",
-    body: "En qué mes recuperas lo gastado en mudarte, o si nunca lo recuperarás.",
-  },
-];
+"use client";
+
+import { useI18n } from "@/shared/i18n";
 
 type Props = {
   /** Saved baseline property name; null while the saved state is still loading. */
@@ -19,7 +8,9 @@ type Props = {
 };
 
 export function AboutRentLens({ baselineName }: Props) {
-  const property = baselineName ?? "tu propiedad actual";
+  const { t } = useI18n();
+  const a = t.about;
+  const property = baselineName ?? a.currentProperty;
 
   return (
     <aside
@@ -32,27 +23,22 @@ export function AboutRentLens({ baselineName }: Props) {
             id="about-rentlens"
             className="font-display text-2xl font-bold tracking-tight text-fg text-balance sm:text-3xl"
           >
-            ¿Qué es RentLens?
+            {a.title}
           </h2>
           <p className="mt-3 max-w-prose text-lg font-medium leading-snug text-fg text-pretty">
-            La calculadora que te dice, con números honestos, si mudarte de{" "}
+            {a.leadPre}{" "}
             <span className="break-words underline decoration-brass decoration-2 underline-offset-4">
               {property}
             </span>{" "}
-            realmente te conviene.
+            {a.leadPost}
           </p>
           <p className="mt-4 max-w-prose text-base leading-relaxed text-muted text-pretty">
-            Renovar casi siempre parece más barato, hasta que sumas el doble
-            pago del traslape, los depósitos, las cuotas y la mudanza misma.
-            RentLens junta todo en una sola cuenta para que compares
-            {baselineName ? ` ${baselineName}` : " tu renta actual"} contra
-            cualquier complejo o condominio de Kendall / West Kendall, FL, sin
-            sorpresas.
+            {a.body(baselineName)}
           </p>
         </div>
 
         <dl className="divide-y divide-line self-center">
-          {BENEFITS.map((benefit) => (
+          {a.benefits.map((benefit) => (
             <div key={benefit.title} className="py-4 first:pt-0 last:pb-0">
               <dt className="text-base font-semibold text-fg">{benefit.title}</dt>
               <dd className="mt-1 text-sm leading-relaxed text-muted">
@@ -64,8 +50,7 @@ export function AboutRentLens({ baselineName }: Props) {
       </div>
 
       <p className="border-t border-line bg-surface-2 px-5 py-3 text-sm text-muted sm:px-8">
-        Sin cuentas ni registros. Tus escenarios se guardan solos y los
-        comparas en la gráfica.
+        {a.footer}
       </p>
     </aside>
   );

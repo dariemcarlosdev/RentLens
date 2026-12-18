@@ -1,5 +1,6 @@
 import { type CalculatorInput, type CalculatorResult } from '@/features/calculation/calculator';
 import { formatMonth, formatUsd } from '@/shared/format';
+import { useI18n } from '@/shared/i18n';
 
 function Row({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
   return (
@@ -11,40 +12,42 @@ function Row({ label, value, strong }: { label: string; value: string; strong?: 
 }
 
 export function ReceiptPanel({ result, input, baselineName }: { result: CalculatorResult; input: CalculatorInput; baselineName: string }) {
+  const { t } = useI18n();
+  const r = t.receipt;
   const condo = input.propType === 'condo';
   return (
     <section aria-labelledby="receipt-title" className="text-sm">
       <h2 id="receipt-title" className="font-display text-lg font-semibold tracking-tight">
-        Recibo de entrada
+        {r.title}
       </h2>
       <p className="text-[13px] text-muted">
-        {condo ? 'Condominio' : 'Complejo'} · {input.leaseMonths} meses
+        {r.meta(condo ? r.condo : r.complex, input.leaseMonths)}
       </p>
 
       <dl className="mt-2">
-        <Row label="Primer mes de renta" value={formatUsd(input.baseRentUsd)} />
-        {condo && <Row label="Último mes (adelantado)" value={formatUsd(result.lastMonthVal)} />}
-        <Row label="Depósito reembolsable" value={formatUsd(result.depositVal)} />
-        <Row label="Efectivo al entrar" value={formatUsd(result.moveInUpfront)} strong />
+        <Row label={r.firstMonth} value={formatUsd(input.baseRentUsd)} />
+        {condo && <Row label={r.lastMonth} value={formatUsd(result.lastMonthVal)} />}
+        <Row label={r.deposit} value={formatUsd(result.depositVal)} />
+        <Row label={r.cashIn} value={formatUsd(result.moveInUpfront)} strong />
       </dl>
 
-      <h3 className="mt-5 text-[13px] font-medium text-fg">Gastos no reembolsables</h3>
+      <h3 className="mt-5 text-[13px] font-medium text-fg">{r.nonRefundableTitle}</h3>
       <dl className="mt-1">
-        <Row label={condo ? 'Fees (app + admin + HOA)' : 'Fees (app + admin)'} value={formatUsd(result.entryFees)} />
-        <Row label="Mudanza física" value={formatUsd(input.physicalMoveUsd)} />
-        {result.overlapDays > 0 && <Row label={`Traslape de renta (${result.overlapDays}d)`} value={formatUsd(result.overlapCost)} />}
-        <Row label="Total no reembolsable" value={formatUsd(result.sunkCost)} strong />
+        <Row label={condo ? r.feesCondo : r.feesComplex} value={formatUsd(result.entryFees)} />
+        <Row label={r.physicalMove} value={formatUsd(input.physicalMoveUsd)} />
+        {result.overlapDays > 0 && <Row label={r.overlap(result.overlapDays)} value={formatUsd(result.overlapCost)} />}
+        <Row label={r.totalNonRefundable} value={formatUsd(result.sunkCost)} strong />
       </dl>
 
-      <h3 className="mt-5 text-[13px] font-medium text-fg">Efectivo</h3>
+      <h3 className="mt-5 text-[13px] font-medium text-fg">{r.cashTitle}</h3>
       <dl className="mt-1">
-        <Row label="Efectivo total necesario" value={formatUsd(result.totalCashNeeded)} />
-        <Row label={`Reintegro ${baselineName}`} value={`-${formatUsd(input.palmettoRefundUsd)}`} />
-        <Row label="Efectivo neto tras reintegro" value={formatUsd(result.netCashAfterRefund)} strong />
+        <Row label={r.totalCash} value={formatUsd(result.totalCashNeeded)} />
+        <Row label={r.refund(baselineName)} value={`-${formatUsd(input.palmettoRefundUsd)}`} />
+        <Row label={r.netCash} value={formatUsd(result.netCashAfterRefund)} strong />
       </dl>
 
       <p className="mt-3 text-[13px] text-muted">
-        Costo mensual nuevo {formatUsd(result.newAllIn)} · equilibrio mes {formatMonth(result.beMonth)}
+        {r.footer(formatUsd(result.newAllIn), formatMonth(result.beMonth))}
       </p>
     </section>
   );

@@ -19,16 +19,21 @@ import { ReceiptPanel } from "@/features/calculation/ReceiptPanel";
 import { ScenarioManager, sameState } from "@/features/shell/ScenarioManager";
 import { WinnerStrip } from "@/features/scenarios/WinnerStrip";
 import { VerdictHero } from "@/features/verdict/VerdictHero";
+import { DEFAULT_LOCALE, I18nProvider, messages, type Locale } from "@/shared/i18n";
+import { LanguageToggle } from "@/shared/ui/LanguageToggle";
 
 const SAVE_DEBOUNCE_MS = 300;
+/** Matches the fade-out duration in the content wrapper below. */
+const LOCALE_FADE_MS = 140;
 
-/** Keeps the current Palmetto baseline: it is global, so scenarios never overwrite it. */
+/** Keeps the current Palmetto baseline and language: both are global, so scenarios never overwrite them. */
 function withBaseline(
-  fields: Omit<CalculatorState, keyof Baseline>,
-  current: Baseline,
+  fields: Omit<CalculatorState, keyof Baseline | "locale">,
+  current: CalculatorState,
 ): CalculatorState {
   return {
     ...fields,
+    locale: current.locale,
     palmettoRenewalUsd: current.palmettoRenewalUsd,
     palmettoUtilitiesUsd: current.palmettoUtilitiesUsd,
     palmettoRefundUsd: current.palmettoRefundUsd,
@@ -46,7 +51,11 @@ export function CalculatorApp() {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [pendingLocale, setPendingLocale] = useState<Locale | null>(null);
   const hydrated = useRef(false);
+  const localeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const locale = state?.locale ?? DEFAULT_LOCALE;
+  const t = messages[locale];
 
   const load = useCallback(async () => {
     try {
@@ -59,9 +68,7 @@ export function CalculatorApp() {
       setState(remoteState ?? DEFAULT_STATE);
     } catch {
       setState((current) => current ?? DEFAULT_STATE);
-      setError(
-        "No se pudo conectar con la base de datos. Los cambios no se guardarán hasta reconectar.",
-      );
+      setError(messages[DEFAULT_LOCALE].app.dbConnect);
     }
   }, []);
 
@@ -81,9 +88,7 @@ export function CalculatorApp() {
     const timer = setTimeout(() => {
       saveState(state, controller.signal).catch((err: unknown) => {
         if (err instanceof DOMException && err.name === "AbortError") return;
-        setError(
-          "No se pudo guardar el estado actual. Reintenta en unos segundos.",
-        );
+        setError(messages[state.locale].app.dbSave);
       });
     }, SAVE_DEBOUNCE_MS);
     return () => {
@@ -117,6 +122,35 @@ export function CalculatorApp() {
     setState((current) => (current ? { ...current, ...change } : current));
   }, []);
 
+  useEffect(() => {
+    document.documentElement.lang = locale;
+    document.title = t.meta.title;
+  }, [locale, t]);
+
+  useEffect(
+    () => () => {
+      if (localeTimer.current) clearTimeout(localeTimer.current);
+    },
+    [],
+  );
+
+  // Fade out, swap the language, fade in; reduced motion swaps immediately.
+  const changeLocale = useCallback(
+    (next: Locale) => {
+      if (localeTimer.current) clearTimeout(localeTimer.current);
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        patch({ locale: next });
+        return;
+      }
+      setPendingLocale(next);
+      localeTimer.current = setTimeout(() => {
+        patch({ locale: next });
+        setPendingLocale(null);
+      }, LOCALE_FADE_MS);
+    },
+    [patch],
+  );
+
   const runBusy = useCallback(
     async (action: () => Promise<void>, failure: string) => {
       setBusy(true);
@@ -143,14 +177,16 @@ export function CalculatorApp() {
             Lens
           </span>
         </h1>
-        <p className="text-sm text-muted">Simulador de mudanza</p>
+        <p className="text-sm text-muted">{t.app.tagline}</p>
         </div>
       </div>
+      <div className="flex shrink-0 items-center gap-2">
+      <LanguageToggle value={pendingLocale ?? locale} onChange={changeLocale} disabled={!state} />
       <button
         type="button"
         onClick={() => setSettingsOpen(true)}
         disabled={!state}
-        aria-label={`Configuración de ${state?.palmettoName ?? DEFAULT_PROPERTY_NAME}`}
+        aria-label={t.app.settingsLabel(state?.palmettoName ?? DEFAULT_PROPERTY_NAME)}
         aria-haspopup="dialog"
         className="btn inline-flex size-11 shrink-0 items-center justify-center disabled:opacity-50"
       >
@@ -169,22 +205,23 @@ export function CalculatorApp() {
           <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
         </svg>
       </button>
+      </div>
     </header>
   );
 
   if (!state || !input || !result) {
     return (
-      <>
+      <I18nProvider locale={locale}>
         {header}
         <AboutRentLens baselineName={null} />
         <p role="status" className="py-24 text-center text-sm text-muted">
-          Cargando simulador…
+          {t.app.loading}
         </p>
-      </>
+      </I18nProvider>
     );
   }
 
-  const verdict = getVerdict(result, input, state.palmettoName);
+  const verdict = getVerdict(result, input, state.palmettoName, t.verdict);
 
   const activeScenario = scenarios.find((s) => s.id === activeId) ?? null;
 
@@ -208,7 +245,7 @@ export function CalculatorApp() {
       await saveScenario(scenario);
       setScenarios((list) => [...list, scenario]);
       setActiveId(scenario.id);
-    }, "No se pudo guardar el escenario.");
+    }, t.app.errSave);
 
   const handleUpdate = () => {
     const current = scenarios.find((s) => s.id === activeId);
@@ -224,7 +261,7 @@ export function CalculatorApp() {
       setScenarios((list) =>
         list.map((s) => (s.id === updated.id ? updated : s)),
       );
-    }, "No se pudo actualizar el escenario.");
+    }, t.app.errUpdate);
   };
 
   // Name/flag edits keep the stored values: they must not overwrite them with unsaved edits on screen.
@@ -235,7 +272,7 @@ export function CalculatorApp() {
       const edited: Scenario = { ...current, ...patch };
       await saveScenario(edited);
       setScenarios((list) => list.map((s) => (s.id === id ? edited : s)));
-    }, "No se pudo guardar el cambio del escenario.");
+    }, t.app.errEdit);
   };
 
   const handleDelete = (id: string) =>
@@ -243,26 +280,27 @@ export function CalculatorApp() {
       await deleteScenario(id);
       setScenarios((list) => list.filter((s) => s.id !== id));
       setActiveId((current) => (current === id ? null : current));
-    }, "No se pudo eliminar el escenario.");
+    }, t.app.errDelete);
 
   const kpis = [
-    { label: "Efectivo al entrar", value: formatUsd(result.totalCashNeeded) },
+    { label: t.app.kpiCashIn, value: formatUsd(result.totalCashNeeded) },
     {
-      label: "Neto tras reintegro",
+      label: t.app.kpiNetAfterRefund,
       value: formatUsd(result.netCashAfterRefund),
     },
-    { label: "Gastos no reembolsables", value: formatUsd(result.sunkCost) },
+    { label: t.app.kpiNonRefundable, value: formatUsd(result.sunkCost) },
     {
-      label: "Punto de equilibrio",
+      label: t.app.kpiBreakEven,
       value: Number.isFinite(result.beMonth)
-        ? `mes ${formatMonth(result.beMonth)}`
-        : "nunca",
+        ? t.app.kpiMonth(formatMonth(result.beMonth))
+        : t.app.kpiNever,
     },
   ];
 
   return (
-    <>
+    <I18nProvider locale={locale}>
       {header}
+      <div className={`transition-opacity duration-150 ease-out motion-reduce:transition-none ${pendingLocale ? "opacity-0" : "opacity-100"}`}>
       <AboutRentLens baselineName={state.palmettoName} />
       <PalmettoSettings
         open={settingsOpen}
@@ -289,7 +327,7 @@ export function CalculatorApp() {
               onClick={() => void load()}
               className="btn min-h-11 shrink-0 px-4 font-medium text-fg"
             >
-              Reintentar
+              {t.app.retry}
             </button>
           </div>
         )}
@@ -329,19 +367,19 @@ export function CalculatorApp() {
         <div className="flex flex-col gap-8 lg:col-start-2 lg:row-start-3 [&>section+section]:rule [&>section+section]:pt-6">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-xs font-medium uppercase tracking-wider text-muted">Escenario activo</p>
+              <p className="text-xs font-medium uppercase tracking-wider text-muted">{t.app.activeScenario}</p>
               <h2
                 className={`mt-1 font-display text-xl font-semibold leading-snug tracking-tight [overflow-wrap:anywhere] sm:text-2xl ${activeScenario ? "text-fg" : "text-muted"}`}
               >
-                {activeScenario ? activeScenario.name : "Borrador sin guardar"}
+                {activeScenario ? activeScenario.name : t.app.draft}
               </h2>
               <p className="mt-1 text-sm tabular-nums text-muted">
-                {state.beds} cama{state.beds === 1 ? "" : "s"} · {state.baths} baño{state.baths === 1 ? "" : "s"}
+                {t.app.beds(state.beds)} · {t.app.baths(state.baths)}
                 {state.sqft ? ` · ${state.sqft} sqft` : ""}
               </p>
             </div>
             {activeScenario && !sameState(state, activeScenario) && (
-              <span className="mt-0.5 shrink-0 rounded-full bg-marginal-wash px-2.5 py-1 text-xs font-medium text-marginal">Modificado</span>
+              <span className="mt-0.5 shrink-0 rounded-full bg-marginal-wash px-2.5 py-1 text-xs font-medium text-marginal">{t.app.modified}</span>
             )}
           </div>
           <VerdictHero result={result} input={input} baselineName={state.palmettoName} />
@@ -372,7 +410,7 @@ export function CalculatorApp() {
                 onClick={() => patch({ baseRentUsd: rent })}
                 className="btn min-h-11 flex-1 px-3 text-sm font-medium"
               >
-                {rent === 1715 ? "Límite" : "Ideal"} {formatUsd(rent)}
+                {rent === 1715 ? t.app.presetLimit : t.app.presetIdeal} {formatUsd(rent)}
               </button>
             ))}
           </div>
@@ -383,6 +421,7 @@ export function CalculatorApp() {
           <ControlDeck state={state} onChange={patch} />
         </div>
       </div>
-    </>
+      </div>
+    </I18nProvider>
   );
 }

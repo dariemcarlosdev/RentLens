@@ -2,6 +2,7 @@
 
 import { useId, useState } from 'react';
 import { formatSignedUsd } from '@/shared/format';
+import { useI18n } from '@/shared/i18n';
 import type { ScenarioOverlay } from '@/features/comparison/overlays';
 import { INK, OVERLAY_STYLES } from '@/features/comparison/theme';
 
@@ -29,6 +30,7 @@ export function Swatch({ color, dash }: { color: string; dash: number[] }) {
 
 /** Pick which saved scenarios are drawn over the savings line. Scales to many scenarios. */
 export function ScenarioPicker({ overlays, picks, onToggle, onClear, valueAt }: Props) {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const panelId = useId();
@@ -41,8 +43,8 @@ export function ScenarioPicker({ overlays, picks, onToggle, onClear, valueAt }: 
   const visible = needle ? ranked.filter((overlay) => overlay.name.toLowerCase().includes(needle)) : ranked;
   // Real apartments first, target rents (Ideal, Límite) apart; headings only when both groups are listed.
   const sections = [
-    { key: 'properties', label: 'Propiedades', items: visible.filter((overlay) => !overlay.isReference) },
-    { key: 'references', label: 'Referencias', items: visible.filter((overlay) => overlay.isReference) },
+    { key: 'properties', label: t.picker.properties, items: visible.filter((overlay) => !overlay.isReference) },
+    { key: 'references', label: t.picker.references, items: visible.filter((overlay) => overlay.isReference) },
   ].filter((section) => section.items.length > 0);
 
   // A single candidate needs no list: one toggle says it all.
@@ -60,7 +62,7 @@ export function ScenarioPicker({ overlays, picks, onToggle, onClear, valueAt }: 
           }`}
         >
           {on && <Swatch {...OVERLAY_STYLES[picks[only.id]]} />}
-          {on ? only.name : `Comparar con ${only.name}`}
+          {on ? only.name : t.picker.compareWith(only.name)}
           {on && valueAt && (
             <span className="tabular-nums" style={{ color: OVERLAY_STYLES[picks[only.id]].color }}>
               {valueAt(only) ?? '—'}
@@ -83,14 +85,14 @@ export function ScenarioPicker({ overlays, picks, onToggle, onClear, valueAt }: 
         >
           {selected.length === 0 ? (
             <>
-              <span className="sm:hidden">Comparar con otros</span>
-              <span className="hidden sm:inline">Comparar con tus otros escenarios</span>
+              <span className="sm:hidden">{t.picker.compareShort}</span>
+              <span className="hidden sm:inline">{t.picker.compareLong}</span>
             </>
           ) : (
-            'Comparar escenarios'
+            t.picker.compare
           )}
           <span className="tabular-nums text-muted">
-            {selected.length === 0 ? `${overlays.length} guardados` : `${selected.length}/${MAX_OVERLAYS}`}
+            {selected.length === 0 ? t.picker.saved(overlays.length) : `${selected.length}/${MAX_OVERLAYS}`}
           </span>
           <svg
             aria-hidden
@@ -108,7 +110,7 @@ export function ScenarioPicker({ overlays, picks, onToggle, onClear, valueAt }: 
             <svg aria-hidden width="22" height="8" className="shrink-0">
               <line x1="1" y1="4" x2="21" y2="4" stroke={INK} strokeWidth="3" />
             </svg>
-            Actual
+            {t.picker.current}
           </span>
         )}
         {!open && selected.map((overlay) => (
@@ -126,7 +128,7 @@ export function ScenarioPicker({ overlays, picks, onToggle, onClear, valueAt }: 
             <button
               type="button"
               onClick={() => onToggle(overlay.id)}
-              aria-label={`Quitar ${overlay.name} del gráfico`}
+              aria-label={t.picker.remove(overlay.name)}
               className="flex size-10 items-center justify-center text-muted hover:text-fg"
             >
               <svg aria-hidden width="10" height="10" viewBox="0 0 10 10">
@@ -145,8 +147,8 @@ export function ScenarioPicker({ overlays, picks, onToggle, onClear, valueAt }: 
                 type="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Buscar escenario"
-                aria-label="Buscar escenario"
+                placeholder={t.picker.search}
+                aria-label={t.picker.search}
                 className="min-h-10 w-full rounded-md border border-line bg-surface px-3 text-base"
               />
             </div>
@@ -181,7 +183,7 @@ export function ScenarioPicker({ overlays, picks, onToggle, onClear, valueAt }: 
                       {checked && <Swatch {...OVERLAY_STYLES[picks[overlay.id]]} />}
                     </span>
                     <span className="shrink-0 tabular-nums text-muted">
-                      {formatSignedUsd(overlay.netMonthlyUsd)}/mes · {overlay.leaseMonths}m
+                      {t.picker.rowMeta(formatSignedUsd(overlay.netMonthlyUsd), overlay.leaseMonths)}
                     </span>
                   </label>
                 </li>
@@ -190,14 +192,14 @@ export function ScenarioPicker({ overlays, picks, onToggle, onClear, valueAt }: 
             </ul>
             </div>
             ))}
-            {visible.length === 0 && <p className="px-3 py-3 text-sm text-muted">Ningún escenario coincide con “{query}”.</p>}
+            {visible.length === 0 && <p className="px-3 py-3 text-sm text-muted">{t.picker.noMatch(query)}</p>}
           </div>
 
           <div className="flex min-h-11 items-center justify-between gap-3 border-t border-line px-3 text-[13px] text-muted">
-            <span>{full ? `Máximo ${MAX_OVERLAYS} a la vez. Quita uno para elegir otro.` : 'Ordenados por ahorro neto al mes, de mayor a menor.'}</span>
+            <span>{full ? t.picker.full(MAX_OVERLAYS) : t.picker.sorted}</span>
             {selected.length > 0 && (
               <button type="button" onClick={onClear} className="min-h-10 shrink-0 font-medium text-fg underline underline-offset-2">
-                Quitar todos
+                {t.picker.clear}
               </button>
             )}
           </div>

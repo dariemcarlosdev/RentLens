@@ -12,6 +12,7 @@ import {
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Line } from 'react-chartjs-2';
 import type { CalculatorResult } from '@/features/calculation/calculator';
+import { useI18n } from '@/shared/i18n';
 import { formatCompactUsd, formatMonth, formatSignedUsd, formatUsd } from '@/shared/format';
 import type { ScenarioOverlay } from '@/features/comparison/overlays';
 import { buildCostSeries } from '@/features/comparison/series';
@@ -25,10 +26,7 @@ ChartJS.register(LinearScale, PointElement, LineElement, Filler);
 
 type Mode = 'savings' | 'cost';
 
-const MODES: { id: Mode; label: string }[] = [
-  { id: 'savings', label: 'Ahorro' },
-  { id: 'cost', label: 'Costo' },
-];
+const MODE_IDS: Mode[] = ['savings', 'cost'];
 
 const YES = TONE_COLOR.yes;
 const NO = TONE_COLOR.no;
@@ -99,6 +97,8 @@ function useCompact() {
 }
 
 export function CostChart({ result, leaseMonths, palmettoTotalUsd, baselineName, tier, overlays = [] }: Props) {
+  const { t } = useI18n();
+  const c = t.chart;
   const [mode, setMode] = useState<Mode>('savings');
   const compact = useCompact();
   const [hoverMonth, setHoverMonth] = useState<number | null>(null);
@@ -139,7 +139,7 @@ export function CostChart({ result, leaseMonths, palmettoTotalUsd, baselineName,
       mode === 'savings'
         ? [
             {
-              label: 'Ahorro acumulado',
+              label: c.titleSavings,
               data: point(series.savings),
               borderColor: INK,
               borderWidth: 3,
@@ -162,8 +162,8 @@ export function CostChart({ result, leaseMonths, palmettoTotalUsd, baselineName,
             })),
           ]
         : [
-            { label: 'Renovar', data: point(series.stay), borderColor: MUTED, borderDash: [6, 4], borderWidth: 2, pointRadius: 0, pointHoverRadius: 0, tension: 0 },
-            { label: 'Mudarse', data: point(series.move), borderColor: moveColor, borderWidth: 2.5, pointRadius: 0, pointHoverRadius: 0, tension: 0 },
+            { label: c.stay, data: point(series.stay), borderColor: MUTED, borderDash: [6, 4], borderWidth: 2, pointRadius: 0, pointHoverRadius: 0, tension: 0 },
+            { label: c.move, data: point(series.move), borderColor: moveColor, borderWidth: 2.5, pointRadius: 0, pointHoverRadius: 0, tension: 0 },
           ];
 
     const reduceMotion = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -185,7 +185,7 @@ export function CostChart({ result, leaseMonths, palmettoTotalUsd, baselineName,
           grid: { display: false },
           border: { color: GRID },
           // Hide the tick that would sit right next to the last month (M12 beside M13).
-          ticks: { color: MUTED, stepSize: 2, callback: (v) => (Number(v) !== xMax && xMax - Number(v) < 2 ? '' : `M${v}`) },
+          ticks: { color: MUTED, stepSize: 2, callback: (v) => (Number(v) !== xMax && xMax - Number(v) < 2 ? '' : `${c.axisMonth}${v}`) },
         },
         y: {
           grace: mode === 'savings' ? '14%' : 0,
@@ -231,11 +231,11 @@ export function CostChart({ result, leaseMonths, palmettoTotalUsd, baselineName,
         ctx.lineTo(half, area.bottom);
         ctx.stroke();
         ctx.setLineDash([]);
-        text('Mitad del plazo', half, area.top + 6, MUTED, 'center', 500);
+        text(c.halfTerm, half, area.top + 6, MUTED, 'center', 500);
 
         // The zero line is the reference: above it moving wins, below it renewing wins.
         // Lines climb to the right, so the right end of the zero line is the empty corner.
-        if (mode === 'savings') text('Renovar = $0', area.right - 4, y.getPixelForValue(0) - 10, MUTED, 'right', 500);
+        if (mode === 'savings') text(c.stayZero, area.right - 4, y.getPixelForValue(0) - 10, MUTED, 'right', 500);
 
         // End values sit above the line end, right-aligned to it, so the plot can use the full width.
         // Rising lines get the label above (empty side); falling ones below.
@@ -258,8 +258,8 @@ export function CostChart({ result, leaseMonths, palmettoTotalUsd, baselineName,
           const edge = x.getPixelForValue(last);
           const stayAbove = series.stay[last] >= series.move[last];
           const topY = y.getPixelForValue(Math.max(series.stay[last], series.move[last])) - LABEL_OFFSET_PX;
-          const stay = { px: edge, text: 'Renovar', color: MUTED, weight: 600, above: true };
-          const move = { px: edge, text: 'Mudarse', color: moveColor, weight: 700, above: true };
+          const stay = { px: edge, text: c.stay, color: MUTED, weight: 600, above: true };
+          const move = { px: edge, text: c.move, color: moveColor, weight: 700, above: true };
           ends.push({ ...(stayAbove ? stay : move), py: topY }, { ...(stayAbove ? move : stay), py: topY - MIN_LABEL_GAP_PX });
         }
         // End values often sit within a few pixels of each other. Labels above the lines stack upward and
@@ -286,7 +286,7 @@ export function CostChart({ result, leaseMonths, palmettoTotalUsd, baselineName,
           ctx.fillStyle = BRASS;
           ctx.fill();
           // Lines climb to the right, so the quadrant below-right of the dot is always empty.
-          const label = `Equilibrio · mes ${formatMonth(beMonth)}`;
+          const label = c.breakEven(formatMonth(beMonth));
           ctx.font = `700 12px ${family}`;
           // Late break-even sits near the right edge: flip the label to the left so it is not clipped.
           const fits = bx + 8 + ctx.measureText(label).width <= chart.width;
@@ -317,44 +317,44 @@ export function CostChart({ result, leaseMonths, palmettoTotalUsd, baselineName,
     };
 
     return { data: { datasets }, options, plugin };
-  }, [mode, series, shown, xMax, leaseMonths, beMonth, hasBreakEven, palmettoTotalUsd, moveColor, compact]);
+  }, [mode, series, shown, xMax, leaseMonths, beMonth, hasBreakEven, palmettoTotalUsd, moveColor, compact, c]);
 
   const month = Math.min(hoverMonth ?? leaseMonths, leaseMonths);
   const saved = series.savings[month];
 
   const note = !Number.isFinite(beMonth)
-    ? 'Con estos números no recuperas el gasto: mudarte cuesta más al mes que renovar.'
+    ? c.noteNever
     : beMonth > leaseMonths
-      ? `Recuperas el gasto en el mes ${formatMonth(beMonth)}, después de terminar el plazo (${leaseMonths}).`
+      ? c.noteLate(formatMonth(beMonth), leaseMonths)
       : null;
 
-  const summary = `Ahorro acumulado a ${leaseMonths} meses: ${formatSignedUsd(series.savings[leaseMonths])}. ${
-    hasBreakEven ? `Equilibrio en el mes ${formatMonth(beMonth)}.` : 'Sin equilibrio dentro del plazo.'
-  }${shown.map((o) => ` ${o.name}: ${formatSignedUsd(o.savings[o.leaseMonths])} a ${o.leaseMonths} meses.`).join('')}`;
+  const summary =
+    c.summary(leaseMonths, formatSignedUsd(series.savings[leaseMonths]), hasBreakEven ? formatMonth(beMonth) : null) +
+    shown.map((o) => c.summaryOverlay(o.name, formatSignedUsd(o.savings[o.leaseMonths]), o.leaseMonths)).join('');
 
   return (
     <section aria-labelledby="chart-title">
       <div className="flex items-start justify-between gap-4">
         <div>
           <h2 id="chart-title" className="font-display text-lg font-semibold tracking-tight">
-            {mode === 'savings' ? 'Ahorro acumulado' : 'Costo acumulado'}
+            {mode === 'savings' ? c.titleSavings : c.titleCost}
           </h2>
           <p className="text-[13px] text-muted">
-            {mode === 'savings' ? 'Lo que llevas ganado o perdido por mudarte, mes a mes' : `${baselineName} vs. mudarse`}
+            {mode === 'savings' ? c.subSavings : c.subCost(baselineName)}
           </p>
         </div>
-        <div role="group" aria-label="Vista del gráfico" className="flex shrink-0 rounded-lg bg-surface-2 p-0.5">
-          {MODES.map((m) => (
+        <div role="group" aria-label={c.viewAria} className="flex shrink-0 rounded-lg bg-surface-2 p-0.5">
+          {MODE_IDS.map((id) => (
             <button
-              key={m.id}
+              key={id}
               type="button"
-              aria-pressed={mode === m.id}
-              onClick={() => setMode(m.id)}
+              aria-pressed={mode === id}
+              onClick={() => setMode(id)}
               className={`min-h-11 rounded-md px-3 text-sm font-medium transition-colors ${
-                mode === m.id ? 'bg-fg text-white' : 'text-muted hover:text-fg'
+                mode === id ? 'bg-fg text-white' : 'text-muted hover:text-fg'
               }`}
             >
-              {m.label}
+              {id === 'savings' ? c.modeSavings : c.modeCost}
             </button>
           ))}
         </div>
@@ -377,30 +377,30 @@ export function CostChart({ result, leaseMonths, palmettoTotalUsd, baselineName,
         <div className="relative">
           <ReadoutTerm
             id="tip-month"
-            label="Mes"
+            label={c.month}
             align="left-0"
-            lead="Mes del contrato que estás mirando."
-            detail={`Mueve el cursor sobre el gráfico para cambiarlo. Sin cursor, muestra el último mes (${leaseMonths}).`}
+            lead={c.monthLead}
+            detail={c.monthDetail(leaseMonths)}
           />
-          <dd className="mt-0.5 font-medium tabular-nums">{month} de {leaseMonths}</dd>
+          <dd className="mt-0.5 font-medium tabular-nums">{c.monthOf(month, leaseMonths)}</dd>
         </div>
         <div className="relative">
           <ReadoutTerm
             id="tip-stay"
-            label="Renovar acumulado"
+            label={c.stayLabel}
             align="right-0 sm:left-0 sm:right-auto"
-            lead={`Lo que habrías pagado a ${baselineName} hasta este mes si renuevas.`}
-            detail={`${formatUsd(palmettoTotalUsd)} al mes (renta + servicios) × ${month}.`}
+            lead={c.stayLead(baselineName)}
+            detail={c.stayDetail(formatUsd(palmettoTotalUsd), month)}
           />
           <dd className="mt-0.5 font-medium tabular-nums">{formatUsd(series.stay[month])}</dd>
         </div>
         <div className="relative">
           <ReadoutTerm
             id="tip-move"
-            label="Mudarse acumulado"
+            label={c.moveLabel}
             align="left-0"
-            lead="Lo que habrás gastado hasta este mes si te mudas."
-            detail={`${formatUsd(result.sunkCost)} de gasto inicial que no se devuelve (fees, mudanza y renta del traslape) + ${formatUsd(result.newAllIn)} al mes × ${month}. Los depósitos se devuelven y no cuentan.`}
+            lead={c.moveLead}
+            detail={c.moveDetail(formatUsd(result.sunkCost), formatUsd(result.newAllIn), month)}
           />
           <dd className="mt-0.5 font-medium tabular-nums">{formatUsd(series.move[month])}</dd>
         </div>
@@ -410,14 +410,12 @@ export function CostChart({ result, leaseMonths, palmettoTotalUsd, baselineName,
             label={
               <>
                 {shown.length > 0 && <svg aria-hidden width="22" height="8"><line x1="1" y1="4" x2="21" y2="4" stroke={INK} strokeWidth="3" /></svg>}
-                {shown.length > 0 ? 'Actual' : 'Ahorro acumulado'}
+                {shown.length > 0 ? c.current : c.titleSavings}
               </>
             }
             align="right-0"
-            lead="Renovar acumulado menos Mudarse acumulado."
-            detail={`Verde: ya vas ganando por mudarte. Rojo: aún no recuperas el gasto inicial. ${
-              hasBreakEven ? `Pasa a verde en el mes ${formatMonth(beMonth)}.` : 'Con estos números no llega a verde.'
-            }`}
+            lead={c.savingsLead}
+            detail={c.savingsDetail(hasBreakEven ? formatMonth(beMonth) : null)}
           />
           <dd className={`mt-0.5 font-semibold tabular-nums ${saved >= 0 ? 'text-yes' : 'text-no'}`}>{formatSignedUsd(saved)}</dd>
         </div>

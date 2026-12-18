@@ -2,8 +2,10 @@
 import { z } from 'zod';
 import { DEFAULT_SCENARIOS, scenarioFieldsSchema } from '@/features/scenarios/schema';
 import { baselineShape } from '@/features/settings/schema';
+import { DEFAULT_LOCALE, LOCALES } from '@/shared/i18n/messages';
 
-export const stateSchema = scenarioFieldsSchema.extend(baselineShape);
+// Interface language is app-wide like the baseline: scenarios never carry it, only the live state row does.
+export const stateSchema = scenarioFieldsSchema.extend(baselineShape).extend({ locale: z.enum(LOCALES).default(DEFAULT_LOCALE) });
 
 export type CalculatorState = z.infer<typeof stateSchema>;
 

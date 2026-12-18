@@ -38,6 +38,7 @@ export const calculatorState = pgTable('calculator_state', {
   palmettoSqft: integer('palmetto_sqft').notNull().default(700),
   palmettoLeaseEndDate: text('palmetto_lease_end_date').notNull().default('2027-03-01'), // YYYY-MM-DD
   palmettoName: text('palmetto_name').notNull().default('Palmetto Place'),
+  locale: text('locale', { enum: ['es', 'en'] }).notNull().default('es'), // UI language
   ...calculatorColumns,
 });
 
