@@ -333,7 +333,7 @@ export function CostChart({ result, leaseMonths, palmettoTotalUsd, baselineName,
     shown.map((o) => c.summaryOverlay(o.name, formatSignedUsd(o.savings[o.leaseMonths]), o.leaseMonths)).join('');
 
   return (
-    <section aria-labelledby="chart-title">
+    <section data-tour="chart" aria-labelledby="chart-title">
       <div className="flex items-start justify-between gap-4">
         <div>
           <h2 id="chart-title" className="font-display text-lg font-semibold tracking-tight">

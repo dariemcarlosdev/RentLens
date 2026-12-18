@@ -71,7 +71,7 @@ export function VerdictHero({ result, input, baselineName }: { result: Calculato
   const breakEvenPassed = recovers && beMonth <= maxBreakEven;
 
   return (
-    <section aria-labelledby="verdict-title" className={`rounded-2xl border p-5 sm:p-6 ${SURFACE[verdict.tier]}`}>
+    <section data-tour="verdict" aria-labelledby="verdict-title" className={`rounded-2xl border p-5 sm:p-6 ${SURFACE[verdict.tier]}`}>
       <p className={`inline-flex items-center gap-2 rounded-full ${TONE_WASH[verdict.tier]} px-2.5 py-1 text-[13px] font-medium ${TONE_TEXT[verdict.tier]}`}>
         <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${TONE_DOT[verdict.tier]}`} />
         {verdict.badge}

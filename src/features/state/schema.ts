@@ -4,8 +4,12 @@ import { DEFAULT_SCENARIOS, scenarioFieldsSchema } from '@/features/scenarios/sc
 import { baselineShape } from '@/features/settings/schema';
 import { DEFAULT_LOCALE, LOCALES } from '@/shared/i18n/messages';
 
-// Interface language is app-wide like the baseline: scenarios never carry it, only the live state row does.
-export const stateSchema = scenarioFieldsSchema.extend(baselineShape).extend({ locale: z.enum(LOCALES).default(DEFAULT_LOCALE) });
+// Interface language and tour flag are app-wide like the baseline: scenarios never carry them, only the live state row does.
+export const stateSchema = scenarioFieldsSchema.extend(baselineShape).extend({
+  locale: z.enum(LOCALES).default(DEFAULT_LOCALE),
+  // First-run tour accepted or dismissed; global like the language, never part of a scenario.
+  tourSeen: z.boolean().default(false),
+});
 
 export type CalculatorState = z.infer<typeof stateSchema>;
 

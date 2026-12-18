@@ -5,9 +5,11 @@ import { useI18n } from "@/shared/i18n";
 type Props = {
   /** Saved baseline property name; null while the saved state is still loading. */
   baselineName: string | null;
+  /** Replays the guided tour; omitted while the app is still loading. */
+  onStartTour?: () => void;
 };
 
-export function AboutRentLens({ baselineName }: Props) {
+export function AboutRentLens({ baselineName, onStartTour }: Props) {
   const { t } = useI18n();
   const a = t.about;
   const property = baselineName ?? a.currentProperty;
@@ -49,9 +51,18 @@ export function AboutRentLens({ baselineName }: Props) {
         </dl>
       </div>
 
-      <p className="border-t border-line bg-surface-2 px-5 py-3 text-sm text-muted sm:px-8">
-        {a.footer}
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-line bg-surface-2 px-5 py-3 text-sm text-muted sm:px-8">
+        <p>{a.footer}</p>
+        {onStartTour && (
+          <button
+            type="button"
+            onClick={onStartTour}
+            className="min-h-11 font-medium text-focus underline underline-offset-4 hover:text-fg"
+          >
+            {t.tour.replay}
+          </button>
+        )}
+      </div>
     </aside>
   );
 }

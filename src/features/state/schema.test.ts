@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { scenarioFieldsSchema } from '../scenarios/schema';
 import { DEFAULT_STATE, stateSchema } from './schema';
 
 const validState = {
@@ -146,5 +147,16 @@ describe('stateSchema locale', () => {
     expect(stateSchema.parse(rest).locale).toBe('es');
     expect(stateSchema.parse({ ...rest, locale: 'en' }).locale).toBe('en');
     expect(stateSchema.safeParse({ ...rest, locale: 'fr' }).success).toBe(false);
+  });
+});
+
+describe('stateSchema tourSeen', () => {
+  it('defaults to false and is never part of a scenario', () => {
+    expect(DEFAULT_STATE.tourSeen).toBe(false);
+    const rest: Record<string, unknown> = { ...DEFAULT_STATE };
+    delete rest.tourSeen;
+    expect(stateSchema.parse(rest).tourSeen).toBe(false);
+    expect(stateSchema.parse({ ...rest, tourSeen: true }).tourSeen).toBe(true);
+    expect(scenarioFieldsSchema.shape).not.toHaveProperty('tourSeen');
   });
 });

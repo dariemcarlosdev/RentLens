@@ -128,7 +128,7 @@ export function ControlDeck({ state, onChange }: Props) {
           </div>
         </fieldset>
 
-        <div>
+        <div data-tour="date">
           <div className="flex items-baseline justify-between">
             <label htmlFor={dateId} className={labelClass}>
               {t.deck.moveInDate}
@@ -202,7 +202,7 @@ export function ControlDeck({ state, onChange }: Props) {
           </div>
         </fieldset>
 
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+        <div data-tour="values" className="grid gap-5 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
           {FIELDS.map((f) => (
             <Stepper key={f.key} label={t.deck[f.label] as string} hint={f.hint ? t.deck[f.hint] : undefined} max={f.max} step={f.step} value={state[f.key]} onChange={(v) => onChange({ [f.key]: v })} />
           ))}

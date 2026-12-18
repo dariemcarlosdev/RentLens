@@ -174,7 +174,7 @@ export function ScenarioManager({ scenarios, activeId, state, busy, onSelect, on
   };
 
   return (
-    <section aria-labelledby="scn-title">
+    <section data-tour="scenarios" aria-labelledby="scn-title">
       <h2 id="scn-title" className="font-display text-lg font-semibold tracking-tight">
         {m.title}
       </h2>

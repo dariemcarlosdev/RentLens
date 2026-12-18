@@ -21,6 +21,8 @@ import { WinnerStrip } from "@/features/scenarios/WinnerStrip";
 import { VerdictHero } from "@/features/verdict/VerdictHero";
 import { DEFAULT_LOCALE, I18nProvider, messages, type Locale } from "@/shared/i18n";
 import { LanguageToggle } from "@/shared/ui/LanguageToggle";
+import { TourInvite } from "@/features/onboarding/TourInvite";
+import { startTour } from "@/features/onboarding/tour";
 
 const SAVE_DEBOUNCE_MS = 300;
 /** Matches the fade-out duration in the content wrapper below. */
@@ -28,12 +30,13 @@ const LOCALE_FADE_MS = 140;
 
 /** Keeps the current Palmetto baseline and language: both are global, so scenarios never overwrite them. */
 function withBaseline(
-  fields: Omit<CalculatorState, keyof Baseline | "locale">,
+  fields: Omit<CalculatorState, keyof Baseline | "locale" | "tourSeen">,
   current: CalculatorState,
 ): CalculatorState {
   return {
     ...fields,
     locale: current.locale,
+    tourSeen: current.tourSeen,
     palmettoRenewalUsd: current.palmettoRenewalUsd,
     palmettoUtilitiesUsd: current.palmettoUtilitiesUsd,
     palmettoRefundUsd: current.palmettoRefundUsd,
@@ -151,6 +154,16 @@ export function CalculatorApp() {
     [patch],
   );
 
+  // Accepting or dismissing both count as "seen": the invite never returns, the header link replays the tour.
+  const markTourSeen = useCallback(() => {
+    setState((current) => (current && !current.tourSeen ? { ...current, tourSeen: true } : current));
+  }, []);
+
+  const launchTour = useCallback(() => {
+    markTourSeen();
+    void startTour(t.tour);
+  }, [markTourSeen, t]);
+
   const runBusy = useCallback(
     async (action: () => Promise<void>, failure: string) => {
       setBusy(true);
@@ -185,6 +198,7 @@ export function CalculatorApp() {
       <button
         type="button"
         onClick={() => setSettingsOpen(true)}
+        data-tour="settings"
         disabled={!state}
         aria-label={t.app.settingsLabel(state?.palmettoName ?? DEFAULT_PROPERTY_NAME)}
         aria-haspopup="dialog"
@@ -301,7 +315,8 @@ export function CalculatorApp() {
     <I18nProvider locale={locale}>
       {header}
       <div className={`transition-opacity duration-150 ease-out motion-reduce:transition-none ${pendingLocale ? "opacity-0" : "opacity-100"}`}>
-      <AboutRentLens baselineName={state.palmettoName} />
+      {!state.tourSeen && <TourInvite onStart={launchTour} onDismiss={markTourSeen} />}
+      <AboutRentLens baselineName={state.palmettoName} onStartTour={launchTour} />
       <PalmettoSettings
         open={settingsOpen}
         baseline={{
