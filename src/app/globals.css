@@ -180,6 +180,13 @@ input[type="number"] {
   }
 }
 
+/* driver.js sets pointer-events:none on everything but the spotlight and popover, which left the
+   settings dialog opened from tour step 1 unclickable (only Esc closed it). Keep open dialogs live. */
+.driver-active dialog[open],
+.driver-active dialog[open] * {
+  pointer-events: auto;
+}
+
 /* Onboarding tour (driver.js) themed to the app tokens. */
 .driver-popover.rentlens-tour {
   max-width: min(22rem, calc(100vw - 2rem));
