@@ -373,7 +373,8 @@ export function CostChart({ result, leaseMonths, palmettoTotalUsd, baselineName,
         />
       )}
 
-      <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-4" aria-live="off">
+      <div className="mt-4 rounded-lg border border-line bg-surface p-3 sm:p-4">
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-4" aria-live="off">
         <div className="relative">
           <ReadoutTerm
             id="tip-month"
@@ -427,6 +428,7 @@ export function CostChart({ result, leaseMonths, palmettoTotalUsd, baselineName,
         <Line key={`${mode}:${shown.map((o) => o.id).join()}`} data={data} options={options} plugins={[plugin]} />
       </div>
       {note && <p className="mt-2 text-[13px] text-muted">{note}</p>}
+      </div>
     </section>
   );
 }
