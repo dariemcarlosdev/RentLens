@@ -7,11 +7,15 @@ export async function startTour(t: Messages['tour']) {
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // A step whose element is not on screen is dropped rather than shown pointing at nothing.
-  const steps = TOUR_STEPS.flatMap((step, index) =>
-    document.querySelector(step.selector)
-      ? [{ element: step.selector, popover: { title: t.steps[index].title, description: t.steps[index].body, side: step.side } }]
-      : [],
-  );
+  const steps = TOUR_STEPS.flatMap((step, index) => {
+    const target = document.querySelector<HTMLElement>(step.selector);
+    if (!target) return [];
+    // On a narrow screen the values grid is one tall column: spotlight only its first field,
+    // so the popover has room and does not cover the fields it is describing.
+    const element =
+      step.id === 'values' && window.innerWidth < 640 && target.firstElementChild ? target.firstElementChild : target;
+    return [{ element, popover: { title: t.steps[index].title, description: t.steps[index].body, side: step.side } }];
+  });
   if (steps.length === 0) return;
 
   driver({
